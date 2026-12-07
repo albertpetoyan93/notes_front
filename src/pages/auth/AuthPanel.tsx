@@ -81,18 +81,8 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
     }
   };
 
-  const onRegister = (values: {
-    username: string;
-    email: string;
-    fullName?: string;
-    password: string;
-  }) => {
-    register({
-      username: values.username,
-      email: values.email,
-      fullName: values.fullName,
-      password: values.password,
-    });
+  const onRegister = (values: { email: string; password: string }) => {
+    register({ email: values.email, password: values.password });
   };
 
   if (mode === "login" && challengeToken) {
@@ -208,16 +198,7 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
             autoComplete="off"
             requiredMark={false}
           >
-            <Form.Item
-              name="username"
-              label="Username"
-              rules={[
-                { required: true, message: "Please enter your username" },
-                { min: 3, message: "Username must be at least 3 characters" },
-              ]}
-            >
-              <Input placeholder="Username" />
-            </Form.Item>
+            {/* Short sign-up: the server makes the username from the email (Dec 2026). */}
             <Form.Item
               name="email"
               label="Email"
@@ -235,9 +216,6 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
                 spellCheck={false}
                 inputMode="email"
               />
-            </Form.Item>
-            <Form.Item name="fullName" label="Full Name">
-              <Input placeholder="Full Name (optional)" />
             </Form.Item>
             <Form.Item
               name="password"
