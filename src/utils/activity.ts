@@ -97,6 +97,8 @@ export const describeActivity = (event: ActivityEvent, withTitle = true) => {
       return Number(d.minutes)
         ? `set auto-lock to ${Number(d.minutes) === 60 ? "1 hour" : `${d.minutes} minutes`}`
         : "turned off auto-lock";
+    case "web_session_length_changed":
+      return `set the vault app to stay signed in for ${Number(d.hours) >= 72 ? `${Number(d.hours) / 24} days` : `${d.hours} hours`}`;
     case "item_created":
       return `created${item}`;
     case "item_updated":

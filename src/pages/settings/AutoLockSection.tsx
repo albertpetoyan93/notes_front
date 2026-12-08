@@ -1,4 +1,4 @@
-import { ChromeOutlined, LockOutlined } from "@ant-design/icons";
+import { ChromeOutlined, ClockCircleOutlined, LockOutlined } from "@ant-design/icons";
 import { Button, Select, message } from "antd";
 import { useState } from "react";
 import axios from "../../configs/axios";
@@ -13,6 +13,18 @@ import {
 
 const DEFAULT_EXTENSION_AUTO_LOCK_MINUTES = 360;
 
+// How long a vault app sign-in lasts without use (the server's WEB_SESSION_HOUR_CHOICES).
+const WEB_SESSION_CHOICES = [
+  { value: 12, label: "12 hours" },
+  { value: 24, label: "24 hours" },
+  { value: 72, label: "3 days" },
+  { value: 168, label: "7 days" },
+  { value: 336, label: "14 days" },
+];
+const DEFAULT_WEB_SESSION_HOURS = 12;
+const webSessionLabel = (hours: number) =>
+  WEB_SESSION_CHOICES.find((choice) => choice.value === hours)?.label ?? "12 hours";
+
 // How long the vault app and the browser extension may sit idle before they
 // lock. Saved on the account; a company can require a shorter time for both.
 const AutoLockSection = () => {
@@ -21,15 +33,19 @@ const AutoLockSection = () => {
   const extensionMinutes: number =
     me?.extensionAutoLockMinutes ?? DEFAULT_EXTENSION_AUTO_LOCK_MINUTES;
   const limit: number | null = me?.autoLockLimit ?? null;
-  const [saving, setSaving] = useState<"vault" | "extension" | null>(null);
+  const webSessionHours: number = me?.webSessionHours ?? DEFAULT_WEB_SESSION_HOURS;
+  const maxSessionDays: number | null = me?.maxSessionDays ?? null;
+  const [saving, setSaving] = useState<"vault" | "extension" | "session" | null>(null);
 
-  const choose = async (which: "vault" | "extension", value: number) => {
+  const choose = async (which: "vault" | "extension" | "session", value: number) => {
     setSaving(which);
     try {
       const body =
         which === "vault"
           ? { autoLockMinutes: value }
-          : { extensionAutoLockMinutes: value };
+          : which === "extension"
+            ? { extensionAutoLockMinutes: value }
+            : { webSessionHours: value };
       const { data } = await axios.patch("/api/auth/settings", body);
       setStore({
         me: {
@@ -37,8 +53,13 @@ const AutoLockSection = () => {
           autoLockMinutes: data.autoLockMinutes ?? me?.autoLockMinutes,
           extensionAutoLockMinutes:
             data.extensionAutoLockMinutes ?? me?.extensionAutoLockMinutes,
+          webSessionHours: data.webSessionHours ?? me?.webSessionHours,
         },
       });
+      if (which === "session") {
+        message.success(`You stay signed in for ${webSessionLabel(value)} without use`);
+        return;
+      }
       const label = autoLockLabel(value).toLowerCase();
       message.success(
         value
@@ -127,6 +148,31 @@ const AutoLockSection = () => {
               style={{ width: 160 }}
               aria-label="Extension lock when idle"
               options={extensionOptions}
+            />
+          </div>
+        </div>
+        <div className="manage-row">
+          <span className="manage-icon">
+            <ClockCircleOutlined />
+          </span>
+          <div className="manage-main">
+            <strong>Stay signed in</strong>
+            <span>
+              {`The vault app signs you out after ${webSessionLabel(webSessionHours)} without use. Until then, a locked vault opens with your password or a passkey.`}
+              {maxSessionDays
+                ? ` Your company also signs you out every ${maxSessionDays === 1 ? "day" : `${maxSessionDays} days`}.`
+                : ""}
+            </span>
+          </div>
+          <div className="manage-actions">
+            <Select
+              value={webSessionHours}
+              onChange={(value) => choose("session", value)}
+              loading={saving === "session"}
+              disabled={!!saving}
+              style={{ width: 160 }}
+              aria-label="Stay signed in for"
+              options={WEB_SESSION_CHOICES}
             />
           </div>
         </div>
