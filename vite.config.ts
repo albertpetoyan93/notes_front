@@ -13,6 +13,7 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: false,
       includeAssets: ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "brand/*.svg"],
+      // Built once, so it can't follow the app's language setting: the description stays English.
       manifest: {
         name: "2keevo",
         short_name: "2keevo",

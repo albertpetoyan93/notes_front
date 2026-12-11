@@ -13,6 +13,11 @@ import { setNewAccountRecovery } from "../utils/newAccount";
 
 import { signupSource } from "../utils/signupSource";
 import { announceSignedOut } from "../utils/signOut";
+import { syncAccountLanguage } from "../i18n/apply";
+import { frenchEnabled } from "../i18n/language";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 // Between the password step and the 2FA step, the master key waits here (memory only).
 let pendingMasterKey: Uint8Array | null = null;
@@ -41,6 +46,8 @@ const useAuth = () => {
     try {
       const response = await fetcherGet(endpoints.getMe);
       setStore({ me: response });
+      // Not awaited: the screen switches at once, saving happens behind it.
+      void syncAccountLanguage(response);
       return response;
     } catch (err) {
       setStore({ me: null });
@@ -60,7 +67,7 @@ const useAuth = () => {
       // a master key (slow on purpose), and only a derived sign-in key is sent.
       const keys = await masterKeysFor(String(newData.email || ""), String(newData.password || ""));
       // Every account is end-to-end (stage 10.6): the typed password is never sent.
-      if (!keys) throw new Error("Could not sign in. Check your email and try again.");
+      if (!keys) throw new Error(t("couldNotSignInCheck"));
       const body = { email: newData.email, authKey: keys.authKey };
       pendingMasterKey = keys?.masterKey || null;
       const data = await fetcherPost(endpoints.login, body);
@@ -72,7 +79,7 @@ const useAuth = () => {
       await finishSignIn();
       return null;
     } catch (err: any) {
-      message.error(err.message || "Login failed");
+      message.error(err.message || t("loginFailed"));
       console.log(err);
       throw err;
     } finally {
@@ -88,7 +95,7 @@ const useAuth = () => {
       pendingMasterKey = null;
       await finishSignIn();
     } catch (err: any) {
-      message.error(err.message || "That code is not valid.");
+      message.error(err.message || t("thatCodeIsNotValid"));
       throw err;
     } finally {
       setStore({ loading: false });
@@ -105,7 +112,7 @@ const useAuth = () => {
     } catch (err: any) {
       if (isCancelled(err)) return false;
       if (!autofill || err?.message) {
-        message.error(err?.message || "Could not sign in with the passkey");
+        message.error(err?.message || t("couldNotSignInWith"));
       }
       return false;
     }
@@ -124,12 +131,13 @@ const useAuth = () => {
     setStore({ loading: true });
     try {
       const problems = await masterPasswordProblems(String(password || ""));
-      if (problems.length) throw new Error(`Your master password needs ${problems.join(", and ")}.`);
+      if (problems.length) throw new Error(t("yourMasterPasswordNeeds", { value: problems.join(t("needJoin")) }));
       const made = await createAccountKeys(String(password));
       await fetcherPost(endpoints.register, {
         ...newData,
         e2e: made.request,
         signupSource: signupSource() ?? undefined,
+        locale: frenchEnabled() ? i18n.language : undefined,
       });
       useKeyStore.getState().setKeys(made.unlocked);
       setNewAccountRecovery(made.recoveryKey, String(newData.email || ""));
@@ -137,7 +145,7 @@ const useAuth = () => {
       // Keep `?next=` for after the recovery key (a plan picked on the website).
       navigate({ pathname: "/auth/recovery-key", search: window.location.search });
     } catch (err: any) {
-      message.error(err.message || "Registration failed");
+      message.error(err.message || t("registrationFailed"));
       console.log(err);
       throw err;
     } finally {
@@ -148,10 +156,11 @@ const useAuth = () => {
   const requestPasswordReset = async (email: string) => {
     setStore({ loading: true });
     try {
-      const data = await fetcherPost("/api/auth/forgot-password", { email });
-      return String(data?.message || "");
+      await fetcherPost("/api/auth/forgot-password", { email });
+      // The server always says the same thing, in English: the app says it in its own language.
+      return t("ifAnAccountExistsFor");
     } catch (err: any) {
-      message.error(err.message || "Could not send the reset email");
+      message.error(err.message || t("couldNotSendTheReset"));
       throw err;
     } finally {
       setStore({ loading: false });

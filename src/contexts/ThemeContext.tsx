@@ -44,6 +44,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
+      // i18n-ignore: never shown
     throw new Error("useTheme must be used within a ThemeProvider");
   }
   return context;

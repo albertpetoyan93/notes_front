@@ -1,4 +1,11 @@
 import { fetcherPost } from "../configs/axios";
+import i18n from "../i18n";
+import { days, plural } from "../i18n/count";
+import { fieldLabel } from "../i18n/fieldLabel";
+import { formatDate } from "../i18n/format";
+
+const t = i18n.getFixedT(null, "activity");
+const shell = i18n.getFixedT(null, "shell");
 
 export interface ActivityEvent {
   id: number;
@@ -20,13 +27,34 @@ export interface ActivityPage {
   next: number | null;
 }
 
-const quote = (value: unknown) => (value ? `"${value}"` : "an item");
+const quote = (value: unknown, otherwise = t("anItem")) => (value ? t("quoted", { name: String(value) }) : otherwise);
 
 const permissionText = (details: Record<string, any>) => {
-  const level = details.permission === "edit" ? "can edit" : "can view";
+  const level = details.permission === "edit" ? t("canEdit") : t("canView");
   if (!details.expiresAt) return level;
-  const until = new Date(details.expiresAt).toLocaleDateString();
-  return `${level}, until ${until}`;
+  return t("until", { level, date: formatDate(details.expiresAt) });
+};
+
+/** The name that starts a line. French verbs agree with a name, not with "Vous". */
+export const actorLabel = (event: Pick<ActivityEvent, "actorId" | "actorName">, myId?: number | null) => {
+  if (!event.actorId || event.actorId !== myId) return event.actorName || shell("someoneActor");
+  return i18n.language === "fr" && event.actorName ? t("youNamed", { name: event.actorName }) : shell("youActor");
+};
+
+/** What a company policy change says, by the policy's stored key. */
+const policyText = (key: string, d: Record<string, any>) => {
+  switch (key) {
+    case "require2fa":
+      return d.require2fa ? t("require2faOn") : t("require2faOff");
+    case "minPasswordLength":
+      return d.minPasswordLength ? t("minLength", { length: d.minPasswordLength }) : t("minLengthOff");
+    case "maxIdleMinutes":
+      return d.maxIdleMinutes ? t("maxIdle", { count: Number(d.maxIdleMinutes) }) : t("maxIdleOff");
+    case "maxSessionDays":
+      return d.maxSessionDays ? t("maxSession", { days: days(Number(d.maxSessionDays)) }) : t("maxSessionOff");
+    default:
+      return key;
+  }
 };
 
 /**
@@ -35,195 +63,189 @@ const permissionText = (details: Record<string, any>) => {
  */
 export const describeActivity = (event: ActivityEvent, withTitle = true) => {
   const d = event.details || {};
-  const item = withTitle ? ` ${quote(d.title)}` : " this item";
-  const target = event.targetName || d.email || "someone";
-  const collection = quote(d.collectionName).replace("an item", "a collection");
+  const item = withTitle ? quote(d.title) : t("thisItem");
+  const target = event.targetName || d.email || t("someone");
+  const collection = quote(d.collectionName, t("aCollection"));
+  const group = quote(d.group, t("aGroup"));
+  const extension = d.kind === "extension";
 
   switch (event.action) {
     case "login":
-      return `signed in${d.kind === "extension" ? " to the browser extension" : ""}${
-        d.passkey ? " with a passkey" : d.twoFactor ? " with 2FA" : ""
-      }`;
+      if (d.passkey) return extension ? t("loginExtensionPasskey") : t("loginPasskey");
+      if (d.twoFactor) return extension ? t("loginExtensionTwoFactor") : t("loginTwoFactor");
+      return extension ? t("loginExtension") : t("login");
     case "login_failed":
-      return `entered a wrong password${d.kind === "extension" ? " in the browser extension" : ""}`;
+      return extension ? t("loginFailedExtension") : t("loginFailed");
     case "two_factor_failed":
-      return "entered a wrong 2FA code";
+      return t("twoFactorFailed");
     case "two_factor_enabled":
-      return "turned on two-factor authentication";
+      return t("twoFactorEnabled");
     case "two_factor_disabled":
-      return "turned off two-factor authentication";
+      return t("twoFactorDisabled");
     case "recovery_codes_regenerated":
-      return "created new recovery codes";
+      return t("recoveryCodesRegenerated");
     case "trial_started":
-      return `started a free ${d.plan === "team" ? "Team" : d.plan === "family" ? "Family" : "Premium"} trial`;
+      return d.plan === "team" ? t("trialTeam") : d.plan === "family" ? t("trialFamily") : t("trialPremium");
     case "family_invited":
-      return "invited someone to their family";
+      return t("familyInvited");
     case "family_joined":
-      return "joined a family";
+      return t("familyJoined");
     case "family_left":
-      return "left a family";
+      return t("familyLeft");
     case "company_exported":
-      return "exported a company's items";
+      return t("companyExported");
     case "discount_requested":
-      return `asked for the ${d.kind === "school" ? "school" : "nonprofit"} discount`;
+      return d.kind === "school" ? t("discountSchool") : t("discountNonprofit");
     case "passkey_added":
-      return `added a passkey${d.name ? ` (${d.name})` : ""}`;
+      return d.name ? t("passkeyAddedNamed", { name: d.name }) : t("passkeyAdded");
     case "passkey_removed":
-      return `removed a passkey${d.name ? ` (${d.name})` : ""}`;
+      return d.name ? t("passkeyRemovedNamed", { name: d.name }) : t("passkeyRemoved");
     case "session_revoked":
-      return "signed out a device";
+      return t("sessionRevoked");
     case "other_sessions_revoked":
-      return "signed out all other devices";
+      return t("otherSessionsRevoked");
     case "session_token_reused":
       // Not something the person did: someone may have copied a sign-in (F18).
-      if (d.likelyLostAnswer) {
-        const which = d.kind === "extension" ? "the browser extension's" : "a";
-        return `— ${which} sign-in ended: an old sign-in was used again from the same device (probably a lost connection)`;
-      }
-      return `— an old sign-in${d.kind === "extension" ? " to the browser extension" : ""} was used again, so it was signed out`;
+      if (d.likelyLostAnswer) return extension ? t("tokenLostExtension") : t("tokenLost");
+      return extension ? t("tokenReusedExtension") : t("tokenReused");
     case "password_reset":
-      return "reset the password";
+      return t("passwordReset");
     case "secret_link_created":
-      return `made a one-time link${d.label ? ` "${d.label}"` : ""}`;
+      return d.label ? t("linkCreatedNamed", { label: d.label }) : t("linkCreated");
     case "secret_link_revoked":
-      return "cancelled a one-time link";
+      return t("linkRevoked");
     case "secret_link_opened":
-      return `had a one-time link${d.label ? ` "${d.label}"` : ""} opened by someone`;
+      return d.label ? t("linkOpenedNamed", { label: d.label }) : t("linkOpened");
     case "session_unlocked":
-      return `unlocked 2keevo${d.method === "passkey" ? " with a passkey" : ""}`;
+      return d.method === "passkey" ? t("unlockedPasskey") : t("unlocked");
     case "unlock_failed":
-      return "entered a wrong password to unlock 2keevo";
+      return t("unlockFailed");
     case "auto_lock_changed":
-      return Number(d.minutes)
-        ? `set auto-lock to ${Number(d.minutes) === 60 ? "1 hour" : `${d.minutes} minutes`}`
-        : "turned off auto-lock";
+      if (!Number(d.minutes)) return t("autoLockOff");
+      return Number(d.minutes) === 60 ? t("autoLockHour") : t("autoLockMinutes", { count: Number(d.minutes) });
     case "web_session_length_changed":
-      return `set the vault app to stay signed in for ${Number(d.hours) >= 72 ? `${Number(d.hours) / 24} days` : `${d.hours} hours`}`;
+      return Number(d.hours) >= 72
+        ? t("staySignedInDays", { days: days(Number(d.hours) / 24) })
+        : t("staySignedInHours", { count: Number(d.hours) });
     case "item_created":
-      return `created${item}`;
+      return t("itemCreated", { item });
     case "item_updated":
-      return `edited${item}`;
+      return t("itemUpdated", { item });
     case "item_version_viewed":
-      return `opened an older version of${item}`;
+      return t("versionViewed", { item });
     case "item_version_restored":
-      return `restored an older version of${item}${
-        d.versionDate ? ` (from ${new Date(String(d.versionDate)).toLocaleDateString()})` : ""
-      }`;
+      return d.versionDate
+        ? t("versionRestoredFrom", { item, date: formatDate(String(d.versionDate)) })
+        : t("versionRestored", { item });
     case "item_trashed":
-      return `moved${item} to Trash`;
+      return t("itemTrashed", { item });
     case "item_restored":
-      return `restored${item} from Trash`;
+      return t("itemRestored", { item });
     case "item_moved":
-      return d.collectionName
-        ? `moved${item} to ${collection}`
-        : `took${item} out of its collection`;
+      return d.collectionName ? t("itemMoved", { item, collection }) : t("itemTakenOut", { item });
     case "trash_emptied":
-      return `emptied Trash (${d.count} ${d.count === 1 ? "item" : "items"})`;
-    case "field_revealed":
-      return `revealed ${d.field || "a secret"}${withTitle ? ` in ${quote(d.title)}` : ""}`;
-    case "field_copied":
-      return `copied ${d.field || "a field"}${withTitle ? ` from ${quote(d.title)}` : ""}`;
-    case "item_autofilled":
-      return `got${withTitle ? item : " this login"} in the browser extension${d.host ? ` on ${d.host}` : ""}`;
+      return t("trashEmptied", { items: plural(Number(d.count), "item") });
+    case "field_revealed": {
+      const field = d.field ? t("fieldName", { name: fieldLabel(String(d.field)) }) : t("aSecret");
+      return withTitle ? t("revealedIn", { field, title: quote(d.title) }) : t("revealed", { field });
+    }
+    case "field_copied": {
+      const field = d.field ? t("fieldName", { name: fieldLabel(String(d.field)) }) : t("aField");
+      return withTitle ? t("copiedFrom", { field, title: quote(d.title) }) : t("copied", { field });
+    }
+    case "item_autofilled": {
+      const login = withTitle ? item : t("thisLogin");
+      return d.host ? t("autofilledOn", { item: login, host: d.host }) : t("autofilled", { item: login });
+    }
     case "vault_exported":
-      return `exported the vault${d.count !== undefined ? ` (${d.count} items)` : ""}`;
+      return d.count !== undefined ? t("vaultExportedCount", { items: plural(Number(d.count), "item") }) : t("vaultExported");
     case "vault_imported":
-      return `imported ${d.count ?? "some"} items`;
+      return d.count != null ? t("vaultImported", { items: plural(Number(d.count), "item") }) : t("vaultImportedSome");
     case "item_shared":
-      return `shared${item} with ${target} (${permissionText(d)})`;
+      return t("itemShared", { item, target, permission: permissionText(d) });
     case "item_share_revoked":
-      return `stopped sharing${item} with ${target}`;
+      return t("shareRevoked", { item, target });
     case "item_share_left":
-      return `removed${item} from their list`;
-    case "collection_shared":
-      if (d.audience === "all") return `shared ${collection} with everyone in the company`;
-      return `shared ${collection} with ${event.targetName || (d.people ? `${d.people} people` : "someone")}${
-        d.permission ? ` (${permissionText(d)})` : ""
-      }`;
+      return t("shareLeft", { item });
+    case "collection_shared": {
+      if (d.audience === "all") return t("collectionSharedAll", { collection });
+      const who = event.targetName || (d.people ? plural(Number(d.people), "person") : t("someone"));
+      return d.permission
+        ? t("collectionSharedAs", { collection, target: who, permission: permissionText(d) })
+        : t("collectionShared", { collection, target: who });
+    }
     case "collection_share_revoked":
-      return d.audience === "all"
-        ? `stopped sharing ${collection} with the company`
-        : `stopped sharing ${collection} with ${target}`;
+      return d.audience === "all" ? t("collectionUnsharedAll", { collection }) : t("collectionUnshared", { collection, target });
     case "collection_left":
-      return `left the shared collection ${collection}`;
-    case "member_invited":
-      return `invited ${d.email || "someone"} as ${d.role === "admin" ? "an admin" : "a member"}`;
+      return t("collectionLeft", { collection });
+    case "member_invited": {
+      const invited = d.email || t("someone");
+      return d.role === "admin" ? t("invitedAdmin", { target: invited }) : t("invitedMember", { target: invited });
+    }
     case "member_removed":
-      return `removed ${target} from the company`;
+      return t("memberRemoved", { target });
     case "company_policy_changed": {
-      const names: Record<string, string> = {
-        require2fa: d.require2fa ? "required two-factor authentication" : "stopped requiring two-factor authentication",
-        minPasswordLength: d.minPasswordLength
-          ? `set the minimum password length to ${d.minPasswordLength}`
-          : "removed the minimum password length",
-        maxIdleMinutes: d.maxIdleMinutes
-          ? `set auto-lock to at most ${d.maxIdleMinutes} minutes`
-          : "removed the auto-lock limit",
-        maxSessionDays: d.maxSessionDays
-          ? `set sign-ins to end after ${d.maxSessionDays} ${Number(d.maxSessionDays) === 1 ? "day" : "days"}`
-          : "removed the sign-in age limit",
-      };
       const changed = Array.isArray(d.changed) ? (d.changed as string[]) : [];
-      return changed.map((key) => names[key] || key).join(", ") || "changed the security policies";
+      return changed.map((key) => policyText(key, d)).join(", ") || t("policiesChanged");
     }
     case "emergency_invited":
-      return "added an emergency contact";
+      return t("emergencyInvited");
     case "emergency_accepted":
-      return "accepted being someone's emergency contact";
+      return t("emergencyAccepted");
     case "emergency_confirmed":
-      return "confirmed an emergency contact";
+      return t("emergencyConfirmed");
     case "emergency_requested":
-      return "asked for emergency access";
+      return t("emergencyRequested");
     case "emergency_approved":
-      return "approved an emergency access request";
+      return t("emergencyApproved");
     case "emergency_refused":
-      return d.ended ? "ended someone's emergency access" : "refused an emergency access request";
+      return d.ended ? t("emergencyEnded") : t("emergencyRefused");
     case "emergency_removed":
-      return `removed ${target} as an emergency contact`;
+      return t("emergencyRemoved", { target });
     case "emergency_left":
-      return `stopped being ${target}'s emergency contact`;
+      return t("emergencyLeft", { target });
     case "emergency_viewed":
-      return `opened ${target}'s vault with emergency access`;
+      return t("emergencyViewed", { target });
     case "attachment_added":
-      return `added a file to${item}`;
+      return t("fileAdded", { item });
     case "attachment_downloaded":
-      return `downloaded a file from${item}`;
+      return t("fileDownloaded", { item });
     case "attachment_deleted":
-      return `deleted a file from${item}`;
+      return t("fileDeleted", { item });
     case "group_created":
-      return `created the group ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupCreated", { group });
     case "group_renamed":
-      return `renamed a group to ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupRenamed", { group });
     case "group_deleted":
-      return `deleted the group ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupDeleted", { group });
     case "group_member_added":
-      return `added ${target} to ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupMemberAdded", { target, group });
     case "group_member_removed":
-      return `took ${target} out of ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupMemberRemoved", { target, group });
     case "collection_group_shared":
-      return `shared ${collection} with ${quote(d.group).replace("an item", "a group")} (${d.permission === "edit" ? "can edit" : "can view"})`;
+      return t("groupShared", { collection, group, permission: d.permission === "edit" ? t("canEdit") : t("canView") });
     case "collection_group_unshared":
-      return `stopped sharing ${collection} with ${quote(d.group).replace("an item", "a group")}`;
+      return t("groupUnshared", { collection, group });
     case "group_join_requested":
-      return `asked to join ${quote(d.group).replace("an item", "a group")}`;
+      return t("joinRequested", { group });
     case "group_request_approved":
-      return `let ${target} join ${quote(d.group).replace("an item", "a group")}`;
+      return t("requestApproved", { target, group });
     case "group_request_declined":
-      return `declined ${target}'s request to join ${quote(d.group).replace("an item", "a group")}`;
+      return t("requestDeclined", { target, group });
     case "offboarding_started":
-      return `started offboarding ${target}`;
+      return t("offboardingStarted", { target });
     case "offboarding_completed":
-      return `finished offboarding ${target}`;
+      return t("offboardingCompleted", { target });
     case "offboarding_task_updated":
-      return `updated an offboarding task for${item}`;
+      return t("offboardingTask", { item });
     case "item_moved_to_company":
-      return `moved${item} to the company`;
+      return t("movedToCompany", { item });
     case "member_role_changed":
-      return `made ${target} ${d.role === "admin" ? "an admin" : "a member"}`;
+      return d.role === "admin" ? t("madeAdmin", { target }) : t("madeMember", { target });
     case "support_action": {
       // The server's words already start with "2keevo support"; the row starts with the person.
       const what = String(d.what || "").replace(/^2keevo support:?\s*/i, "");
-      return `— 2keevo support: ${what || "changed something on the account."}`;
+      return t("supportAction", { what: what || t("supportChanged") });
     }
     default:
       return event.action.replace(/_/g, " ");

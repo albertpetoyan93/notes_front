@@ -2,6 +2,9 @@ import { Button, Form, Input } from "antd";
 import { useState } from "react";
 import useAuth from "../../hooks/useAuth";
 import { useAuthStore } from "../../store/authStore";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 // Second sign-in step: a 6-digit code from the authenticator app, or a recovery code.
 const TwoFactorStep = ({
@@ -21,7 +24,7 @@ const TwoFactorStep = ({
       await verifyTwoFactor(challengeToken, code);
     } catch (err: any) {
       // An expired challenge cannot be retried with another code.
-      if (String(err?.message || "").startsWith("Sign-in expired")) {
+      if ((err?.response?.data?.code ?? err?.code) === "challenge_expired") {
         onBack();
         return;
       }
@@ -31,7 +34,7 @@ const TwoFactorStep = ({
 
   return (
     <>
-      <h1 className="auth-title">Two-factor authentication</h1>
+      <h1 className="auth-title">{t("twoFactorAuthentication")}</h1>
       <Form
         form={form}
         layout="vertical"
@@ -41,27 +44,26 @@ const TwoFactorStep = ({
         {useRecovery ? (
           <>
             <p className="auth-note">
-              Enter one of the recovery codes you saved when you turned on
-              two-factor authentication. Each code works once.
+              {t("enterOneOfTheRecovery")}
             </p>
             <Form.Item
               name="code"
-              label="Recovery code"
-              rules={[{ required: true, message: "Enter a recovery code" }]}
+              label={t("recoveryCode")}
+              rules={[{ required: true, message: t("enterARecoveryCode") }]}
             >
-              <Input placeholder="xxxxx-xxxxx" autoComplete="off" autoFocus />
+              <Input placeholder={t("xxxxxXxxxx")} autoComplete="off" autoFocus />
             </Form.Item>
           </>
         ) : (
           <>
             <p className="auth-note">
-              Enter the 6-digit code from your authenticator app.
+              {t("enterThe6DigitCode")}
             </p>
             <Form.Item
               name="code"
               rules={[
-                { required: true, message: "Enter the code" },
-                { len: 6, message: "The code has 6 digits" },
+                { required: true, message: t("enterTheCode") },
+                { len: 6, message: t("theCodeHas6Digits") },
               ]}
             >
               <Input.OTP
@@ -83,7 +85,7 @@ const TwoFactorStep = ({
           loading={loading}
           block
         >
-          Verify
+          {t("verify")}
         </Button>
         <p className="auth-switch">
           <a
@@ -94,7 +96,7 @@ const TwoFactorStep = ({
               setUseRecovery(!useRecovery);
             }}
           >
-            {useRecovery ? "Use the authenticator app" : "Use a recovery code"}
+            {useRecovery ? t("useTheAuthenticatorApp") : t("useARecoveryCode")}
           </a>
           {" · "}
           <a
@@ -104,7 +106,7 @@ const TwoFactorStep = ({
               onBack();
             }}
           >
-            Back to sign in
+            {t("backToSignIn")}
           </a>
         </p>
       </Form>

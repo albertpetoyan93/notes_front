@@ -30,6 +30,11 @@ import { collectionName, openCollectionNames, runKeyTasks } from "../../utils/va
 import { vaultAccessLabel } from "./vaultAccessLabel";
 import { companyCollectionActions, managesAnyVault } from "../../utils/companyCollections";
 import "./CompanyPage.scss";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+import { permissionShort } from "./permissionText";
+const t = i18n.getFixedT(null, "company");
 
 interface MemberRow {
   id: number;
@@ -52,24 +57,24 @@ const MemberAccessSummary = ({ access }: { access: MemberAccess | null }) => {
   if (!access) {
     return (
       <div className="member-access">
-        <p>They lose access to the company at once. Their personal notes stay theirs.</p>
-        <p>Access stops now. Anything they already saw or copied can't be taken back, so change those passwords at the source.</p>
+        <p>{t("theyLoseAccessToThe")}</p>
+        <p>{t("accessStopsNowAnythingThey")}</p>
       </div>
     );
   }
   const { collections, secretsAccessed } = access;
   return (
     <div className="member-access">
-      <p>They lose access to the company at once. Their personal notes stay theirs.</p>
-      <p>Access stops now. Anything they already saw or copied can't be taken back, so change those passwords at the source.</p>
+      <p>{t("theyLoseAccessToThe")}</p>
+      <p>{t("accessStopsNowAnythingThey")}</p>
       {collections.length > 0 && (
         <>
-          <strong>Collections they could open</strong>
+          <strong>{t("collectionsTheyCouldOpen")}</strong>
           <ul>
             {collections.map((collection) => (
               <li key={collection.id}>
                 {collectionName(collection.id, collection.name)}{" "}
-                <span>({collection.permission === "edit" ? "can edit" : "can view"})</span>
+                <span>({collection.permission === "edit" ? t("canEdit") : t("canView")})</span>
               </li>
             ))}
           </ul>
@@ -77,20 +82,20 @@ const MemberAccessSummary = ({ access }: { access: MemberAccess | null }) => {
       )}
       {secretsAccessed.length > 0 ? (
         <>
-          <strong>Secrets they revealed or copied</strong>
+          <strong>{t("secretsTheyRevealedOrCopied")}</strong>
           <ul>
             {secretsAccessed.slice(0, 10).map((item) => (
               <li key={item.noteId}>
-                {item.title || knownTitle(item.noteId) || "An item"} <span>({item.count}×)</span>
+                {item.title || knownTitle(item.noteId) || t("anItem")} <span>({item.count}×)</span>
               </li>
             ))}
           </ul>
           <p className="member-access-hint">
-            Consider changing these passwords after removing them.
+            {t("considerChangingThesePasswordsAfter")}
           </p>
         </>
       ) : (
-        <p className="member-access-hint">No revealed or copied secrets are on record.</p>
+        <p className="member-access-hint">{t("noRevealedOrCopiedSecrets")}</p>
       )}
     </div>
   );
@@ -107,9 +112,15 @@ interface CollectionShareRow {
 }
 
 const GRANT_SOURCE: Record<string, string> = {
-  admin_legacy: "Access as admin (from before roles)",
-  self: "Gave themselves access",
-  recovery: "Through recovery",
+  get admin_legacy() {
+    return t("accessAsAdminFromBefore");
+  },
+  get self() {
+    return t("gaveThemselvesAccess");
+  },
+  get recovery() {
+    return t("throughRecovery");
+  },
 };
 
 interface CollectionGroupRow {
@@ -137,20 +148,28 @@ export interface CompanyCollection {
 const MEMBERS_RECHECK_MS = 30 * 1000;
 
 const viewerLabel = (collection: CompanyCollection) => {
-  if (collection.companyShare) return "All members";
+  if (collection.companyShare) return t("allMembers");
   const count = collection.shares?.length || 0;
   const groups = collection.groups || [];
-  const people = `${count} ${count === 1 ? "person" : "people"}`;
+  const people = plural(count, "person");
   if (!groups.length) return people;
-  const groupText = groups.length === 1 ? groups[0].name : `${groups.length} groups`;
+  const groupText = groups.length === 1 ? groups[0].name : t("peopleAndGroups", { count: groups.length });
   return count ? `${groupText} · ${people}` : groupText;
 };
 
 const roleLabel = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
+  get owner() {
+    return t("roleOwner");
+  },
+  get admin() {
+    return t("roleAdmin");
+  },
+  get member() {
+    return t("roleMember");
+  },
 };
+
+const permissionLabel = (permission: "view" | "edit") => t(permission === "edit" ? "canEdit" : "canView");
 
 const CompanyPage = () => {
   const { id } = useParams();
@@ -235,7 +254,7 @@ const CompanyPage = () => {
       const response = await axios.get(`/api/companies/${companyId}/members`);
       setMembers(response.data || []);
     } catch (error: any) {
-      if (!quiet) message.error(error?.message || "Could not load members");
+      if (!quiet) message.error(error?.message || t("couldNotLoadMembers"));
     } finally {
       if (!quiet) setMembersLoading(false);
     }
@@ -326,7 +345,7 @@ const CompanyPage = () => {
   const createCollection = async () => {
     const trimmed = collectionName.trim();
     if (!trimmed) {
-      message.warning("Enter a collection name");
+      message.warning(t("enterACollectionName"));
       return;
     }
     setSaving(true);
@@ -334,11 +353,11 @@ const CompanyPage = () => {
       await axios.post(`/api/companies/${companyId}/collections`, { name: trimmed });
       setCollectionName("");
       setCollectionOpen(false);
-      message.success("Collection created");
+      message.success(t("collectionCreated"));
       await loadWorkspace();
       refreshVault();
     } catch (error: any) {
-      message.error(error?.message || "Could not create the collection");
+      message.error(error?.message || t("couldNotCreateTheCollection"));
     } finally {
       setSaving(false);
     }
@@ -382,7 +401,7 @@ const CompanyPage = () => {
   const shareWithGroup = async () => {
     if (!sharingCollection) return;
     if (!shareGroupId) {
-      message.warning("Choose a group");
+      message.warning(t("chooseAGroup"));
       return;
     }
     setSaving(true);
@@ -391,7 +410,7 @@ const CompanyPage = () => {
         groupId: shareGroupId,
         permission: sharePermission,
       });
-      message.success("Shared with the group");
+      message.success(t("sharedWithTheGroup"));
       // This browser hands the collection key to the group's members.
       await runKeyTasks().catch(() => undefined);
       await loadWorkspace();
@@ -399,7 +418,7 @@ const CompanyPage = () => {
       setSharingCollection(null);
       setShareGroupId(null);
     } catch (error: any) {
-      message.error(error?.message || "Could not share with the group");
+      message.error(error?.message || t("couldNotShareWithThe"));
     } finally {
       setSaving(false);
     }
@@ -408,7 +427,7 @@ const CompanyPage = () => {
   const unshareGroup = async (groupId: number) => {
     if (!sharingCollection) return;
     await axios.delete(`/api/companies/${companyId}/collections/${sharingCollection.id}/groups/${groupId}`);
-    message.success("Group removed");
+    message.success(t("groupRemoved"));
     // People who no longer reach it: the collection key is replaced here.
     await runKeyTasks().catch(() => undefined);
     const rows = await loadWorkspace();
@@ -420,7 +439,7 @@ const CompanyPage = () => {
     if (!sharingCollection) return;
     if (shareAudience === "group") return shareWithGroup();
     if (shareAudience === "members" && shareEmails.length === 0) {
-      message.warning("Choose at least one person");
+      message.warning(t("chooseAtLeastOnePerson"));
       return;
     }
     setSaving(true);
@@ -439,10 +458,10 @@ const CompanyPage = () => {
       if (shareAudience === "all" || shared.length) {
         message.success(
           shareAudience === "all"
-            ? "Shared with all members"
+            ? t("sharedWithAllMembers")
             : shared.length === 1
-              ? "Collection shared"
-              : `Shared with ${shared.length} people`
+              ? t("collectionShared")
+              : t("sharedWithPeople", { total: shared.length })
         );
       }
       if (failed.length) {
@@ -454,7 +473,7 @@ const CompanyPage = () => {
       setShareEmails([]);
       setUserOptions([]);
     } catch (error: any) {
-      message.error(error?.message || "Could not share the collection");
+      message.error(error?.message || t("couldNotShareTheCollection"));
     } finally {
       setSaving(false);
     }
@@ -467,10 +486,10 @@ const CompanyPage = () => {
       await axios.delete(`/api/companies/${companyId}/collections/${sharingCollection.id}/share?${params}`);
     } catch (error: any) {
       // e.g. 409 "A vault needs at least one manager."
-      message.error(error?.message || "Could not remove access");
+      message.error(error?.message || t("couldNotRemoveAccess"));
       return;
     }
-    message.success(target.all ? "Stopped sharing with everyone" : "Access removed");
+    message.success(target.all ? t("stoppedSharingWithEveryone") : t("accessRemoved"));
     // People who no longer reach it: the vault key is replaced here (if this browser manages it).
     await runKeyTasks().catch(() => undefined);
     const rows = await loadWorkspace();
@@ -481,17 +500,17 @@ const CompanyPage = () => {
   /** ADR-002: an owner or admin gives themselves access; logged, and the vault's managers are told. */
   const giveMeAccess = (collection: CompanyCollection) =>
     Modal.confirm({
-      title: `Give yourself access to ${vaultAccessLabel(collection).title}?`,
-      content: "This is logged and the vault's managers are told. The key arrives from a manager's open 2keevo.",
-      okText: "Give me access",
+      title: t("giveYourselfAccessTo", { title: vaultAccessLabel(collection).title }),
+      content: t("thisIsLoggedAndThe"),
+      okText: t("giveMeAccess"),
       onOk: async () => {
         try {
           await axios.post(`/api/companies/${companyId}/collections/${collection.id}/self-grant`, { permission: "edit" });
-          message.success("Access given. The vault opens once a manager's 2keevo hands you its key.");
+          message.success(t("accessGivenTheVaultOpens"));
           await loadWorkspace();
           refreshVault();
         } catch (error: any) {
-          message.error(error?.message || "Could not give access");
+          message.error(error?.message || t("couldNotGiveAccess"));
         }
       },
     });
@@ -499,19 +518,19 @@ const CompanyPage = () => {
   const setManager = async (collection: CompanyCollection, userId: number, manages: boolean) => {
     try {
       await axios.put(`/api/companies/${companyId}/collections/${collection.id}/managers/${userId}`, { manages });
-      message.success(manages ? "Now a vault manager" : "No longer a vault manager");
+      message.success(manages ? t("nowAVaultManager") : t("noLongerAVaultManager"));
       const rows = await loadWorkspace();
       setAccessCollection((current) => rows.find((item) => item.id === current?.id) || null);
       setSharingCollection((current) => (current ? rows.find((item) => item.id === current.id) || null : null));
     } catch (error: any) {
-      message.error(error?.message || "Could not change the manager");
+      message.error(error?.message || t("couldNotChangeTheManager"));
     }
   };
 
   const invite = async () => {
     const trimmed = email.trim();
     if (!trimmed) {
-      message.warning("Enter an email");
+      message.warning(t("enterAnEmail"));
       return;
     }
     setSaving(true);
@@ -525,18 +544,17 @@ const CompanyPage = () => {
       setInviteOpen(false);
       const inviteLink: string | undefined = response.data?.inviteLink;
       if (response.data?.emailSent || !inviteLink) {
-        message.success(response.data?.emailSent ? "Invite sent" : "Invite saved");
+        message.success(response.data?.emailSent ? t("inviteSent") : t("inviteSaved"));
       } else {
         // Email isn't set up: the inviter sends the (single-use) link themselves.
         Modal.info({
-          title: `Send ${trimmed} this invite link`,
+          title: t("sendThisInviteLink", { trimmed }),
           width: 520,
-          okText: "Done",
+          okText: t("done"),
           content: (
             <div className="invite-link">
               <p>
-                Email isn't set up, so the invite wasn't delivered. Send this link to {trimmed} yourself. It works once,
-                only for the account with that email, and expires in 14 days.
+                {t("emailIsntSetUpSo", { trimmed })}
               </p>
               <Input readOnly value={inviteLink} onFocus={(event) => event.target.select()} />
               <Button
@@ -544,11 +562,11 @@ const CompanyPage = () => {
                 onClick={() =>
                   navigator.clipboard
                     .writeText(inviteLink)
-                    .then(() => message.success("Link copied"))
-                    .catch(() => message.error("Could not copy. Select the link and copy it."))
+                    .then(() => message.success(t("linkCopied")))
+                    .catch(() => message.error(t("couldNotCopySelectThe")))
                 }
               >
-                Copy invite link
+                {t("copyInviteLink")}
               </Button>
             </div>
           ),
@@ -556,7 +574,7 @@ const CompanyPage = () => {
       }
       await loadMembers();
     } catch (error: any) {
-      message.error(error?.message || "Could not send the invite");
+      message.error(error?.message || t("couldNotSendTheInvite"));
     } finally {
       setSaving(false);
     }
@@ -571,10 +589,10 @@ const CompanyPage = () => {
         current.map((item) => (item.id === member.id ? { ...item, role } : item))
       );
       message.success(
-        `${member.email} is now ${role === "admin" ? "an admin" : "a member"}`
+        t(role === "admin" ? "isNowAdmin" : "isNowMember", { email: member.email })
       );
     } catch (error: any) {
-      message.error(error?.message || "Could not change the role");
+      message.error(error?.message || t("couldNotChangeTheRole"));
     } finally {
       setRoleSavingId(null);
     }
@@ -593,36 +611,36 @@ const CompanyPage = () => {
     Modal.confirm({
       width: member.status === "active" ? 480 : undefined,
       title: deleting
-        ? "Delete this person?"
+        ? t("deleteThisPerson")
         : member.status === "invited"
-          ? "Cancel this invite?"
-          : `Remove ${member.email}?`,
+          ? t("cancelThisInvite")
+          : t("remove", { email: member.email }),
       content:
         member.status === "invited" ? (
-          "They will not be able to join unless you invite them again."
+          t("theyWillNotBeAble")
         ) : member.status === "active" ? (
           <MemberAccessSummary access={access} />
         ) : (
-          "They disappear from the list. You can invite them again later. Their personal notes stay theirs."
+          t("theyDisappearFromTheList")
         ),
       okText: deleting
-        ? "Delete"
+        ? t("delete")
         : member.status === "invited"
-          ? "Cancel invite"
+          ? t("cancelInvite")
           : member.status === "active"
-            ? "Remove and start offboarding"
-            : "Remove",
+            ? t("removeAndStartOffboarding")
+            : t("remove2"),
       okButtonProps: { danger: true },
       onOk: async () => {
         await axios.delete(`/api/companies/${companyId}/members/${member.id}`);
         message.success(
           deleting
-            ? "Deleted"
+            ? t("deleted")
             : member.status === "invited"
-              ? "Invite cancelled"
+              ? t("inviteCancelled")
               : member.status === "active"
-                ? "Offboarding started"
-                : "Member removed"
+                ? t("offboardingStarted")
+                : t("memberRemoved")
         );
         await loadMembers();
         // Their collection keys are replaced here and now, not at the next sign-in.
@@ -634,16 +652,16 @@ const CompanyPage = () => {
   const saveName = async () => {
     const trimmed = companyName.trim();
     if (!trimmed) {
-      message.warning("Enter a company name");
+      message.warning(t("enterACompanyName"));
       return;
     }
     setSaving(true);
     try {
       await axios.put(`/api/companies/${companyId}`, { name: trimmed });
       await load();
-      message.success("Company name saved");
+      message.success(t("companyNameSaved"));
     } catch (error: any) {
-      message.error(error?.message || "Could not save the name");
+      message.error(error?.message || t("couldNotSaveTheName"));
     } finally {
       setSaving(false);
     }
@@ -654,8 +672,8 @@ const CompanyPage = () => {
   if (!company) {
     return (
       <div className="manage-page">
-        <Empty description="You do not have access to this company">
-          <Button onClick={() => navigate("/notes")}>Back to your vault</Button>
+        <Empty description={t("youDoNotHaveAccess")}>
+          <Button onClick={() => navigate("/notes")}>{t("backToYourVault")}</Button>
         </Empty>
       </div>
     );
@@ -695,17 +713,17 @@ const CompanyPage = () => {
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Collections</h1>
-          <p>Every item in {company.name} lives in a collection. Share a collection to give people access to it.</p>
+          <h1 className="display-font">{t("collections")}</h1>
+          <p>{t("everyItemInLivesIn", { name: company.name })}</p>
         </div>
         {canManage && (
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCollectionOpen(true)}>
-            New collection
+            {t("newCollection")}
           </Button>
         )}
       </div>
       {companyCollections.length === 0 ? (
-        <div className="manage-empty">No collections yet.</div>
+        <div className="manage-empty">{t("noCollectionsYet")}</div>
       ) : (
         <ul className="manage-list">
           {companyCollections.map((collection) => {
@@ -725,7 +743,7 @@ const CompanyPage = () => {
                     type="button"
                     className="manage-title-link"
                     onClick={() => openCollectionNotes(collection)}
-                    aria-label={`Open ${label.title}`}
+                    aria-label={t("open", { title: label.title })}
                   >
                     <strong>{label.title}</strong>
                   </button>
@@ -733,19 +751,19 @@ const CompanyPage = () => {
                 <span>
                   {collection.noteCount != null && (
                     <>
-                      {collection.noteCount} {collection.noteCount === 1 ? "item" : "items"} ·{" "}
+                      {plural(collection.noteCount, "item")} ·{" "}
                     </>
                   )}
                   {viewerLabel(collection)}
                 </span>
                 <span>
                   <Tag color={label.tag === "no-access" ? "default" : label.tag === "edit" ? "blue" : "green"}>
-                    {label.tag === "no-access" ? "No access" : label.tag === "edit" ? "Edit" : "View"}
+                    {label.tag === "no-access" ? t("noAccess") : label.tag === "edit" ? t("edit") : t("view")}
                   </Tag>
-                  {label.manager && <Tag color="purple">Vault manager</Tag>}
+                  {label.manager && <Tag color="purple">{t("vaultManager")}</Tag>}
                   {label.noManager && canManage && (
-                    <Tooltip title="Nobody active can hand this vault's key to newcomers. Make someone manager (or use vault recovery if nobody holds the key).">
-                      <Tag color="warning">No manager</Tag>
+                    <Tooltip title={t("nobodyActiveCanHandThis")}>
+                      <Tag color="warning">{t("noManager")}</Tag>
                     </Tooltip>
                   )}
                 </span>
@@ -753,15 +771,15 @@ const CompanyPage = () => {
               <div className="manage-actions">
                 {label.tag === "no-access" && canManage && (
                   <Button size="small" onClick={() => giveMeAccess(collection)}>
-                    Give me access
+                    {t("giveMeAccess")}
                   </Button>
                 )}
-                <Tooltip title="Who has access">
+                <Tooltip title={t("whoHasAccess")}>
                   <Button
                     type="text"
                     className="icon-btn"
                     icon={<TeamOutlined />}
-                    aria-label={`Who has access to ${collection.name}`}
+                    aria-label={t("whoHasAccessTo", { name: collection.name })}
                     onClick={() => setAccessCollection(collection)}
                   />
                 </Tooltip>
@@ -778,7 +796,7 @@ const CompanyPage = () => {
                       setUserOptions([]);
                     }}
                   >
-                    Share
+                    {t("share")}
                   </Button>
                 )}
                 {actions.length > 0 && (
@@ -792,7 +810,7 @@ const CompanyPage = () => {
                               {
                                 key: "add",
                                 icon: <FileAddOutlined />,
-                                label: "Add my items",
+                                label: t("addMyItems"),
                                 onClick: () => setCollectionDialog({ mode: "add", collection }),
                               },
                             ]
@@ -802,7 +820,7 @@ const CompanyPage = () => {
                               {
                                 key: "rename",
                                 icon: <EditOutlined />,
-                                label: "Rename",
+                                label: t("rename"),
                                 onClick: () => setCollectionDialog({ mode: "rename", collection }),
                               },
                             ]
@@ -813,7 +831,7 @@ const CompanyPage = () => {
                               {
                                 key: "delete",
                                 icon: <DeleteOutlined />,
-                                label: "Delete",
+                                label: t("delete"),
                                 danger: true,
                                 onClick: () =>
                                   confirmDeleteCollection({ collection, inCompany: true, onDeleted: collectionsChanged }),
@@ -827,7 +845,7 @@ const CompanyPage = () => {
                       type="text"
                       className="icon-btn"
                       icon={<MoreOutlined />}
-                      aria-label={`${label.title} options`}
+                      aria-label={t("options", { title: label.title })}
                     />
                   </Dropdown>
                 )}
@@ -844,18 +862,18 @@ const CompanyPage = () => {
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Members</h1>
+          <h1 className="display-font">{t("members")}</h1>
           <p>
-            {activeMembers} active{invitedMembers ? ` · ${invitedMembers} invited` : ""}
+            {t("activeCount", { number: activeMembers })}{invitedMembers ? t("invited", { invitedMembers }) : ""}
           </p>
         </div>
         <Space wrap>
-          <Button onClick={() => openTab("offboarding")}>Offboarding</Button>
+          <Button onClick={() => openTab("offboarding")}>{t("offboarding")}</Button>
           <Button icon={<HistoryOutlined />} onClick={() => openTab("activity")}>
-            Activity log
+            {t("activityLog")}
           </Button>
           <Button type="primary" icon={<UserAddOutlined />} onClick={() => setInviteOpen(true)}>
-            Invite
+            {t("invite")}
           </Button>
         </Space>
       </div>
@@ -864,7 +882,7 @@ const CompanyPage = () => {
           <Spin />
         </div>
       ) : members.length === 0 ? (
-        <div className="manage-empty">No members yet.</div>
+        <div className="manage-empty">{t("noMembersYet")}</div>
       ) : (
         <ul className="manage-list">
           {members.map((member) => {
@@ -876,10 +894,10 @@ const CompanyPage = () => {
             const canRemove = canManageMember && member.status !== "removed" && !suspended;
             const canDelete = canManageMember && member.status === "removed";
             const removeLabel = canDelete
-              ? "Delete"
+              ? t("deleteWord")
               : member.status === "invited"
-                ? "Cancel invite"
-                : "Remove";
+                ? t("cancelInvite")
+                : t("removeWord");
             return (
               <li key={member.id} className={`manage-row${member.status === "removed" ? " is-muted" : ""}`}>
                 <span className="manage-icon is-person">{member.email.charAt(0).toUpperCase()}</span>
@@ -887,12 +905,12 @@ const CompanyPage = () => {
                   <strong>{member.email}</strong>
                   <span>
                     {member.status === "active"
-                      ? "Active"
+                      ? t("active")
                       : member.status === "invited"
-                        ? "Invite sent"
+                        ? t("inviteSent")
                         : member.status === "suspended"
-                          ? "Suspended"
-                          : "Removed"}
+                          ? t("suspended")
+                          : t("removed")}
                   </span>
                 </div>
                 <div className="manage-actions">
@@ -904,8 +922,8 @@ const CompanyPage = () => {
                         selectedKeys: [member.role],
                         onClick: ({ key }) => changeRole(member, key as "admin" | "member"),
                         items: [
-                          { key: "member", label: "Member" },
-                          { key: "admin", label: "Admin" },
+                          { key: "member", label: t("member") },
+                          { key: "admin", label: t("admin") },
                         ],
                       }}
                     >
@@ -913,7 +931,7 @@ const CompanyPage = () => {
                         type="button"
                         className={`company-role member-role-trigger ${member.role}`}
                         disabled={roleSavingId === member.id}
-                        aria-label={`Role: ${roleLabel[member.role]}. Change role`}
+                        aria-label={t("roleChangeRole", { value: roleLabel[member.role] })}
                       >
                         {roleLabel[member.role]}
                         <DownOutlined />
@@ -924,7 +942,7 @@ const CompanyPage = () => {
                   )}
                   {suspended && canManageMember && (
                     <Button size="small" type="link" onClick={() => openTab("offboarding")}>
-                      View offboarding
+                      {t("viewOffboarding")}
                     </Button>
                   )}
                   {(canRemove || canDelete) && (
@@ -951,15 +969,14 @@ const CompanyPage = () => {
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Activity log</h1>
+          <h1 className="display-font">{t("activityLog")}</h1>
           <p>
-            Everything that happened in {company.name}: changes to items, who revealed or copied a
-            secret, shares and members. Only owners and admins see this.
+            {t("everythingThatHappenedInChanges", { name: company.name })}
           </p>
         </div>
         <Select
           allowClear
-          placeholder="Everyone"
+          placeholder={t("everyone")}
           style={{ minWidth: 220 }}
           value={activityActor ?? undefined}
           onChange={(value) => setActivityActor(value ?? null)}
@@ -969,7 +986,7 @@ const CompanyPage = () => {
         />
       </div>
       <section className="manage-card">
-        <ActivityList key={activityUrl} url={activityUrl} emptyText="No activity yet." />
+        <ActivityList key={activityUrl} url={activityUrl} emptyText={t("noActivityYet")} />
       </section>
     </>
   );
@@ -978,12 +995,12 @@ const CompanyPage = () => {
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Settings</h1>
-          <p>The name {company.name} goes by, and the security rules for its members.</p>
+          <h1 className="display-font">{t("settings")}</h1>
+          <p>{t("theNameGoesByAnd", { name: company.name })}</p>
         </div>
       </div>
       <section className="manage-card">
-        <label htmlFor="company-name">Company name</label>
+        <label htmlFor="company-name">{t("companyName")}</label>
         <div className="manage-inline">
           <Input
             id="company-name"
@@ -993,7 +1010,7 @@ const CompanyPage = () => {
             onPressEnter={saveName}
           />
           <Button type="primary" loading={saving} onClick={saveName}>
-            Save
+            {t("save")}
           </Button>
         </div>
       </section>
@@ -1042,16 +1059,16 @@ const CompanyPage = () => {
       {company.status === "suspended" && !panel && (
         <div className="company-blocked" role="alert">
           <div className="company-blocked-text">
-            <strong>{company.name} is suspended</strong>
+            <strong>{t("isSuspended", { name: company.name })}</strong>
             <span>
               {company.role === "owner"
-                ? "The Team plan ended unpaid. The company's items are hidden but kept; subscribe to Team to reopen it, or export them from Billing."
-                : "The company's plan ended. Its items are hidden but kept, and your personal vault is untouched. The owner can reopen it."}
+                ? t("theTeamPlanEndedUnpaid")
+                : t("theCompanysPlanEndedIts")}
             </span>
           </div>
           {company.role === "owner" && (
             <Button type="primary" onClick={() => navigate("/settings/billing")}>
-              Open Billing
+              {t("openBilling")}
             </Button>
           )}
         </div>
@@ -1059,22 +1076,21 @@ const CompanyPage = () => {
       {company.blocked === "2fa" && !panel && (
         <div className="company-blocked" role="alert">
           <div className="company-blocked-text">
-            <strong>{company.name} requires two-factor sign-in</strong>
+            <strong>{t("requiresTwoFactorSignIn", { name: company.name })}</strong>
             <span>
-              Set up an authenticator app or a passkey in Security settings. Then the company's items
-              open for you, once a vault manager's 2keevo hands you the keys.
+              {t("setUpAnAuthenticatorApp")}
             </span>
           </div>
           <Button type="primary" onClick={() => navigate("/settings/security")}>
-            Set up two-factor sign-in
+            {t("setUpTwoFactorSign")}
           </Button>
         </div>
       )}
       {panel ? <div className="manage-page">{panel}</div> : <NotesPage companyId={companyId} />}
       <Modal
-        title={`Invite to ${company.name}`}
+        title={t("inviteTo", { name: company.name })}
         open={inviteOpen}
-        okText="Send invite"
+        okText={t("sendInvite")}
         confirmLoading={saving}
         onOk={invite}
         onCancel={() => {
@@ -1087,7 +1103,7 @@ const CompanyPage = () => {
         <Input
           autoFocus
           type="email"
-          placeholder="Email"
+          placeholder={t("email")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           onPressEnter={invite}
@@ -1097,8 +1113,8 @@ const CompanyPage = () => {
           value={inviteRole}
           onChange={setInviteRole}
           options={[
-            { value: "member", label: "Member" },
-            { value: "admin", label: "Admin" },
+            { value: "member", label: t("member") },
+            { value: "admin", label: t("admin") },
           ]}
         />
       </Modal>
@@ -1121,9 +1137,9 @@ const CompanyPage = () => {
         onChanged={collectionsChanged}
       />
       <Modal
-        title="New collection"
+        title={t("newCollection")}
         open={collectionOpen}
-        okText="Create"
+        okText={t("create")}
         confirmLoading={saving}
         onOk={createCollection}
         onCancel={() => {
@@ -1135,47 +1151,47 @@ const CompanyPage = () => {
         <Input
           autoFocus
           maxLength={100}
-          placeholder="Collection name"
+          placeholder={t("collectionName")}
           value={collectionName}
           onChange={(event) => setCollectionName(event.target.value)}
           onPressEnter={createCollection}
         />
       </Modal>
       <Drawer
-        title={accessCollection ? vaultAccessLabel(accessCollection).title : "Access"}
+        title={accessCollection ? vaultAccessLabel(accessCollection).title : t("access")}
         open={!!accessCollection}
         onClose={() => setAccessCollection(null)}
         width={360}
       >
         <Space direction="vertical" size={12} style={{ width: "100%" }}>
           {accessCollection?.companyShare && (
-            <div>All company members · {accessCollection.companyShare}</div>
+            <div>{t("allCompanyMembers", { companyShare: permissionLabel(accessCollection.companyShare) })}</div>
           )}
           {accessCollection?.groups?.map((group) => (
             <div key={`group-${group.groupId}`}>
               <div>
-                {group.name} <Typography.Text type="secondary">(group of {group.members})</Typography.Text>
+                {group.name} <Typography.Text type="secondary">{t("groupOf", { members: group.members })}</Typography.Text>
               </div>
-              <Typography.Text type="secondary">{group.permission}</Typography.Text>
+              <Typography.Text type="secondary">{permissionShort(group.permission)}</Typography.Text>
             </div>
           ))}
           {(accessCollection?.shares || []).length === 0 &&
           !accessCollection?.companyShare &&
           !(accessCollection?.groups || []).length ? (
-            <Empty description="No one has access" />
+            <Empty description={t("noOneHasAccess")} />
           ) : (
             accessCollection?.shares?.map((person) => (
               <div key={person.userId}>
                 <div>{person.email}</div>
                 <Typography.Text type="secondary">
-                  {person.permission}
-                  {person.manages ? " · Vault manager" : ""}
+                  {permissionShort(person.permission)}
+                  {person.manages ? t("vaultManager2") : ""}
                   {person.source && GRANT_SOURCE[person.source] ? ` · ${GRANT_SOURCE[person.source]}` : ""}
                 </Typography.Text>
                 {(canManage || accessCollection.manages) && (
                   <div>
                     <Button size="small" type="link" onClick={() => setManager(accessCollection, person.userId, !person.manages)}>
-                      {person.manages ? "Stop managing" : "Make manager"}
+                      {person.manages ? t("stopManaging") : t("makeManager")}
                     </Button>
                   </div>
                 )}
@@ -1185,7 +1201,7 @@ const CompanyPage = () => {
         </Space>
       </Drawer>
       <Modal
-        title={sharingCollection ? `Share ${vaultAccessLabel(sharingCollection).title}` : "Share"}
+        title={sharingCollection ? t("share2", { title: vaultAccessLabel(sharingCollection).title }) : t("share")}
         open={!!sharingCollection}
         footer={null}
         onCancel={() => setSharingCollection(null)}
@@ -1197,10 +1213,10 @@ const CompanyPage = () => {
             value={shareAudience}
             onChange={setShareAudience}
             options={[
-              { value: "members", label: "Selected people" },
+              { value: "members", label: t("selectedPeople") },
               // Groups are an owner/admin tool.
-              ...(canManage ? [{ value: "group", label: "A group" }] : []),
-              { value: "all", label: "All company members" },
+              ...(canManage ? [{ value: "group", label: t("aGroup") }] : []),
+              { value: "all", label: t("allCompanyMembers2") },
             ]}
           />
           <Select
@@ -1208,8 +1224,8 @@ const CompanyPage = () => {
             value={sharePermission}
             onChange={setSharePermission}
             options={[
-              { value: "view", label: "View" },
-              { value: "edit", label: "Edit" },
+              { value: "view", label: t("view") },
+              { value: "edit", label: t("edit") },
             ]}
           />
           {shareAudience === "members" && (
@@ -1228,13 +1244,13 @@ const CompanyPage = () => {
                   <span style={{ fontSize: 12, opacity: 0.7 }}>{option.data.email}</span>
                 </div>
               )}
-              placeholder="Search by name or email"
+              placeholder={t("searchByNameOrEmail")}
               notFoundContent={null}
             />
           )}
           {shareAudience === "members" && (
             <Checkbox checked={shareManages} onChange={(event) => setShareManages(event.target.checked)}>
-              Can manage (vault manager): shares this vault and hands its key to newcomers
+              {t("canManageVaultManagerShares")}
             </Checkbox>
           )}
           {shareAudience === "group" && (
@@ -1243,28 +1259,28 @@ const CompanyPage = () => {
               value={shareGroupId ?? undefined}
               onChange={setShareGroupId}
               options={groupOptions}
-              placeholder={groupOptions.length ? "Choose a group" : "No groups yet: make one under Groups"}
+              placeholder={groupOptions.length ? t("chooseAGroup") : t("noGroupsYetMakeOne")}
               notFoundContent={null}
             />
           )}
           <Button type="primary" loading={saving} onClick={shareCollection}>
-            {shareAudience === "all" ? "Share with everyone" : shareAudience === "group" ? "Share with the group" : "Share"}
+            {shareAudience === "all" ? t("shareWithEveryone") : shareAudience === "group" ? t("shareWithTheGroup") : t("share")}
           </Button>
           {sharingCollection?.groups?.map((group) => (
             <div key={`group-${group.groupId}`} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
               <span>
-                {group.name} (group) · {group.permission}
+                {t("group", { name: group.name, permission: permissionLabel(group.permission) })}
               </span>
               <Button size="small" danger onClick={() => unshareGroup(group.groupId)}>
-                Remove
+                {t("remove2")}
               </Button>
             </div>
           ))}
           {sharingCollection?.companyShare && (
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <span>All members · {sharingCollection.companyShare}</span>
+              <span>{t("allMembers2", { companyShare: permissionLabel(sharingCollection.companyShare) })}</span>
               <Button size="small" danger onClick={() => unshareCollection({ all: true })}>
-                Stop
+                {t("stop")}
               </Button>
             </div>
           )}
@@ -1274,12 +1290,12 @@ const CompanyPage = () => {
               style={{ display: "flex", justifyContent: "space-between", gap: 8 }}
             >
               <span>
-                {person.name || person.email} · {person.permission}
-                {person.manages ? " · Vault manager" : ""}
+                {person.name || person.email} · {permissionShort(person.permission)}
+                {person.manages ? t("vaultManager2") : ""}
                 {person.source && GRANT_SOURCE[person.source] ? ` · ${GRANT_SOURCE[person.source]}` : ""}
               </span>
               <Button size="small" danger onClick={() => unshareCollection({ userId: person.userId })}>
-                Remove
+                {t("remove2")}
               </Button>
             </div>
           ))}

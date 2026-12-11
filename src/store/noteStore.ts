@@ -14,6 +14,9 @@ import {
   sealUpdate,
   withE2E,
 } from "../utils/vaultItems";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 export interface NoteContent {
   mainContent: string;
@@ -240,12 +243,12 @@ const assertNewName = async (name: string, exceptId?: number, companyId?: number
   const taken = (await myCollections(companyId)).some(
     (item) => (companyId || item.isOwner) && item.id !== exceptId && item.name.trim().toLowerCase() === wanted
   );
-  if (taken) throw new Error(`You already have a collection named "${name.trim()}"`);
+  if (taken) throw new Error(t("youAlreadyHaveACollection", { value: name.trim() }));
 };
 
 /** Items are only ever sent sealed (stage 10.6): with the vault locked, nothing is sent. */
 const requireOpenVault = () => {
-  if (!e2eActive()) throw new Error("Unlock your vault and try again.");
+  if (!e2eActive()) throw new Error(t("unlockYourVaultAndTry"));
 };
 
 /** Create an item, sealed here. */
@@ -265,7 +268,7 @@ const saveChanges = async (id: number, changes: Partial<Note>) => {
   // Sealed items are saved whole: start from the server's latest copy, not
   // the list in memory, so a change made elsewhere meanwhile isn't undone.
   const current = await openNote((await axios.get(`/api/notes/${id}`)).data);
-  if (!current.e2e) throw new Error("This item isn't end-to-end encrypted, so it can't be changed.");
+  if (!current.e2e) throw new Error(t("thisItemIsntEndTo"));
   const body = await sealUpdate(current, changes);
   return (await withE2E((e2eKeys) => axios.put(`/api/notes/${id}`, { ...body, e2eKeys }))).data;
 };
@@ -279,7 +282,7 @@ const importSealed = async (notes: ImportedNote[]) => {
   for (const item of notes) {
     const title = String(item?.title || "").trim();
     try {
-      if (!title) throw new Error("Title is required");
+      if (!title) throw new Error(t("titleIsRequired"));
       const collectionIds: number[] = [];
       for (const raw of item.collections || []) {
         const name = String(raw || "").trim().slice(0, 100);
@@ -296,7 +299,7 @@ const importSealed = async (notes: ImportedNote[]) => {
       await postNew({ ...rest, title: title.slice(0, 255), tags: (item.tags || []).slice(0, 20), collectionIds } as Partial<Note>);
       imported += 1;
     } catch {
-      failed.push({ title: title || "Untitled", message: "Could not import this note" });
+      failed.push({ title: title || t("untitled"), message: t("couldNotImportThisNote") });
     }
   }
   return { imported, failed };

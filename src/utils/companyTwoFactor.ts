@@ -1,5 +1,10 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "company");
+
 /** How the company 2FA rule is described everywhere (F15): a passkey counts. */
-export const TWO_FACTOR_WAYS = "two-factor sign-in (an authenticator app or a passkey)";
+export const twoFactorWays = () => t("twoFactorWays");
 
 /**
  * After creating a company. New companies require two-factor sign-in, unless the
@@ -8,4 +13,4 @@ export const TWO_FACTOR_WAYS = "two-factor sign-in (an authenticator app or a pa
 export const newCompanyNotice = (policies: { require2fa?: boolean | null } | null | undefined) =>
   policies?.require2fa
     ? null
-    : `Set up ${TWO_FACTOR_WAYS} in Security settings, then turn on "Require two-factor sign-in" in the company's Policies.`;
+    : t("setUpTwoFactorThenRule", { ways: twoFactorWays() });

@@ -1,3 +1,8 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
+
 // Leaked-password check against Have I Been Pwned, done in the browser.
 // Each password is hashed with SHA-1 here; only the first 5 characters of the
 // hash are sent, and the rest is compared on this device (k-anonymity). The
@@ -17,7 +22,7 @@ const sha1Hex = async (text: string) => {
 // "SUFFIX:COUNT" lines for one 5-character prefix. Padding lines have count 0.
 const fetchRange = async (prefix: string) => {
   const response = await fetch(`${RANGE_URL}${prefix}`, { headers: { "Add-Padding": "true" } });
-  if (!response.ok) throw new Error(`The leak check service answered ${response.status}`);
+  if (!response.ok) throw new Error(t("theLeakCheckServiceAnswered", { status: response.status }));
   const counts = new Map<string, number>();
   (await response.text()).split("\n").forEach((line) => {
     const [suffix, count] = line.trim().split(":");

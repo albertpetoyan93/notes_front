@@ -1,9 +1,13 @@
 import { ClockCircleOutlined, KeyOutlined, LockOutlined, SafetyOutlined } from "@ant-design/icons";
 import { Alert, Modal, Select, Spin, Switch, message } from "antd";
-import { TWO_FACTOR_WAYS } from "../../utils/companyTwoFactor";
+import { twoFactorWays } from "../../utils/companyTwoFactor";
 import { useCallback, useEffect, useState } from "react";
 import { fetcherGet, fetcherPut } from "../../configs/axios";
 import { useCompanyStore, type CompanyPolicies } from "../../store/companyStore";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "company");
 
 interface PoliciesResponse {
   policies: CompanyPolicies;
@@ -11,7 +15,7 @@ interface PoliciesResponse {
 }
 
 const options = (values: number[], label: (value: number) => string) => [
-  { value: 0, label: "No rule" },
+  { value: 0, label: t("noRule") },
   ...values.map((value) => ({ value, label: label(value) })),
 ];
 
@@ -25,7 +29,7 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
     try {
       setData(await fetcherGet(`/api/companies/${companyId}/policies`));
     } catch (error: any) {
-      message.error(error?.message || "Could not load the policies");
+      message.error(error?.message || t("couldNotLoadThePolicies"));
     }
   }, [companyId]);
 
@@ -43,9 +47,9 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
       });
       setData(next);
       loadCompanies();
-      message.success("Policy saved");
+      message.success(t("policySaved"));
     } catch (error: any) {
-      message.error(error?.message || "Could not save the policy");
+      message.error(error?.message || t("couldNotSaveThePolicy"));
     } finally {
       setSaving(false);
     }
@@ -58,13 +62,11 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
       return;
     }
     Modal.confirm({
-      title: "Require two-factor sign-in?",
+      title: t("requireTwoFactorSignIn"),
       content: (
         <>
           <p>
-            {data.without2fa.length === 1 ? "This member doesn't" : "These members don't"} use{" "}
-            {TWO_FACTOR_WAYS} yet. They lose access to the company's items, and get no vault keys,
-            until they set it up in their Security settings:
+            {t("membersWithout2fa", { count: data.without2fa.length, ways: twoFactorWays() })}
           </p>
           <ul className="policy-people">
             {data.without2fa.map((person) => (
@@ -75,7 +77,7 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           </ul>
         </>
       ),
-      okText: "Require it",
+      okText: t("requireIt"),
       onOk: () => save({ require2fa: true }),
     });
   };
@@ -91,16 +93,16 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
 
   return (
     <section className="manage-card policy-card">
-      <h2>Security policies</h2>
-      <p className="policy-intro">Rules for everyone in the company, including owners and admins.</p>
+      <h2>{t("securityPolicies")}</h2>
+      <p className="policy-intro">{t("rulesForEveryoneInThe")}</p>
       {!policies.require2fa && (
         <Alert
           className="policy-recommend"
           type="info"
           showIcon
           closable
-          message="Recommended: require two-factor sign-in"
-          description="Members without it can't receive company vault keys, so a stolen password alone can't open your company's items."
+          message={t("recommendedRequireTwoFactorSign")}
+          description={t("membersWithoutItCantReceive")}
         />
       )}
 
@@ -109,12 +111,11 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           <SafetyOutlined />
         </span>
         <div className="policy-main">
-          <strong>Require two-factor sign-in</strong>
+          <strong>{t("requireTwoFactorSignIn2")}</strong>
           <span>
-            An authenticator app or a passkey. Members without it can't open company items, or receive
-            vault keys, until they set it up.
+            {t("anAuthenticatorAppOrA")}
             {!policies.require2fa && data.without2fa.length > 0
-              ? ` ${data.without2fa.length} ${data.without2fa.length === 1 ? "member doesn't" : "members don't"} use it yet.`
+              ? t("dontUseItYet", { count: data.without2fa.length })
               : ""}
           </span>
         </div>
@@ -122,7 +123,7 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           checked={!!policies.require2fa}
           loading={saving}
           onChange={toggle2fa}
-          aria-label="Require two-factor sign-in"
+          aria-label={t("requireTwoFactorSignIn2")}
         />
       </div>
 
@@ -131,16 +132,16 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           <KeyOutlined />
         </span>
         <div className="policy-main">
-          <strong>Minimum password length</strong>
-          <span>For logins in company collections. Shorter ones can't be saved.</span>
+          <strong>{t("minimumPasswordLength")}</strong>
+          <span>{t("forLoginsInCompanyCollections")}</span>
         </div>
         <Select
           value={policies.minPasswordLength || 0}
           disabled={saving}
           onChange={(value) => save({ minPasswordLength: value || null })}
           style={{ width: 150 }}
-          aria-label="Minimum password length"
-          options={options([8, 12, 16, 20], (value) => `${value} characters`)}
+          aria-label={t("minimumPasswordLength")}
+          options={options([8, 12, 16, 20], (value) => t("characters", { number: value }))}
         />
       </div>
 
@@ -149,16 +150,16 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           <LockOutlined />
         </span>
         <div className="policy-main">
-          <strong>Auto-lock at most after</strong>
-          <span>Members' vault locks after this idle time, even if their own setting is longer.</span>
+          <strong>{t("autoLockAtMostAfter")}</strong>
+          <span>{t("membersVaultLocksAfterThis")}</span>
         </div>
         <Select
           value={policies.maxIdleMinutes || 0}
           disabled={saving}
           onChange={(value) => save({ maxIdleMinutes: value || null })}
           style={{ width: 150 }}
-          aria-label="Auto-lock at most after"
-          options={options([5, 15, 30, 60], (value) => (value === 60 ? "1 hour" : `${value} minutes`))}
+          aria-label={t("autoLockAtMostAfter")}
+          options={options([5, 15, 30, 60], (value) => (value === 60 ? t("hours", { count: 1 }) : t("minutes", { count: value })))}
         />
       </div>
 
@@ -167,16 +168,16 @@ const CompanyPoliciesSection = ({ companyId }: { companyId: number }) => {
           <ClockCircleOutlined />
         </span>
         <div className="policy-main">
-          <strong>Sign members in again after</strong>
-          <span>A sign-in older than this ends, and the member signs in again.</span>
+          <strong>{t("signMembersInAgainAfter")}</strong>
+          <span>{t("aSignInOlderThan")}</span>
         </div>
         <Select
           value={policies.maxSessionDays || 0}
           disabled={saving}
           onChange={(value) => save({ maxSessionDays: value || null })}
           style={{ width: 150 }}
-          aria-label="Sign members in again after"
-          options={options([1, 7, 14, 30], (value) => (value === 1 ? "1 day" : `${value} days`))}
+          aria-label={t("signMembersInAgainAfter")}
+          options={options([1, 7, 14, 30], (value) => plural(value, "day"))}
         />
       </div>
     </section>

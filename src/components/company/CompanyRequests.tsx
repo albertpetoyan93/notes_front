@@ -2,6 +2,9 @@ import { Button, Space, message } from "antd";
 import { useState } from "react";
 import axios from "../../configs/axios";
 import { useCompanyStore } from "../../store/companyStore";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "company");
 
 const CompanyRequests = ({ compact = false }: { compact?: boolean }) => {
   const companies = useCompanyStore((state) => state.companies);
@@ -18,9 +21,9 @@ const CompanyRequests = ({ compact = false }: { compact?: boolean }) => {
     try {
       await axios.post(`/api/companies/${companyId}/decline`);
       await load();
-      message.success("Invite declined");
+      message.success(t("inviteDeclined"));
     } catch (error: any) {
-      message.error(error?.message || "Could not update the invite");
+      message.error(error?.message || t("couldNotUpdateTheInvite"));
     } finally {
       setBusyId(null);
     }
@@ -32,7 +35,7 @@ const CompanyRequests = ({ compact = false }: { compact?: boolean }) => {
         <div key={company.id} className="company-request">
           <div className="company-request-copy">
             <strong>{company.name}</strong>
-            <span>You are invited to this company. To join, open the link in your invitation email.</span>
+            <span>{t("youAreInvitedToThis")}</span>
           </div>
           <Space size={8}>
             <Button
@@ -41,7 +44,7 @@ const CompanyRequests = ({ compact = false }: { compact?: boolean }) => {
               loading={busyId === company.id}
               onClick={() => decline(company.id)}
             >
-              Decline
+              {t("decline")}
             </Button>
           </Space>
         </div>

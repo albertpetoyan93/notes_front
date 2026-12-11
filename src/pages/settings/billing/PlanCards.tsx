@@ -2,7 +2,10 @@ import { CheckOutlined } from "@ant-design/icons";
 import { Button, Tag } from "antd";
 import { useBillingStore, type Billing, type Interval } from "../../../store/billingStore";
 import { useVaultStore } from "../../../store/vaultStore";
-import { date, guessCurrency, money, monthlyCents, perPeriod, taxNote, useBusy } from "./format";
+import { date, guessCurrency, money, monthlyCents, perPeriod, plural, taxNote, useBusy } from "./format";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 type Card = {
   id: "free" | "premium" | "family";
@@ -47,13 +50,13 @@ const PlanCards = ({
     const trialAvailable = billing.trials[plan];
     const base = {
       premium: {
-        name: "Premium",
-        features: ["Unlimited collections and sharing", "Shares that end on a date", "Password health report", "Priority email support"],
+        name: t("premium"),
+        features: [t("unlimitedCollectionsAndSharing"), t("sharesThatEndOnA"), t("passwordHealthReport"), t("priorityEmailSupport")],
         featured: true,
       },
       family: {
-        name: "Family",
-        features: ["Premium for 6 private vaults", "A shared family collection", "One bill"],
+        name: t("family"),
+        features: [t("premiumFor6PrivateVaults"), t("aSharedFamilyCollection"), t("oneBill")],
       },
     }[plan];
 
@@ -61,45 +64,45 @@ const PlanCards = ({
       return {
         id: plan,
         ...base,
-        tag: "Free now",
-        primary: payments ? { ...pay, label: `Subscribe, pay on ${date(own?.currentPeriodEnd || null)}` } : undefined,
-        note: payments ? "Your free access keeps running until then." : "Paid plans open soon.",
+        tag: t("freeNow"),
+        primary: payments ? { ...pay, label: t("subscribePayOn", { value: date(own?.currentPeriodEnd || null) }) } : undefined,
+        note: payments ? t("yourFreeAccessKeepsRunning") : t("paidPlansOpenSoon"),
       };
     }
     if (trialing === plan) {
       return {
         id: plan,
         ...base,
-        tag: "On trial",
-        primary: payments ? { ...pay, label: `Subscribe, pay on ${date(own?.trialEndsAt || null)}` } : undefined,
-        note: payments ? "Your trial keeps running until then." : "Paid plans open soon.",
+        tag: t("onTrial"),
+        primary: payments ? { ...pay, label: t("subscribePayOn", { value: date(own?.trialEndsAt || null) }) } : undefined,
+        note: payments ? t("yourTrialKeepsRunningUntil") : t("paidPlansOpenSoon"),
       };
     }
     if (trialAvailable) {
       return {
         id: plan,
         ...base,
-        tag: plan === "premium" ? "Most popular" : undefined,
+        tag: plan === "premium" ? t("mostPopular") : undefined,
         primary: {
           key: `trial-${plan}`,
-          label: "Start 14-day free trial",
+          label: t("start14DayFreeTrial"),
           run: async () => {
             await startTrial(plan);
             refreshVault();
           },
-          done: plan === "family" ? "Family is on for 14 days. Invite your family below." : "Premium is on for 14 days. No card needed.",
+          done: plan === "family" ? t("familyIsOnFor14") : t("premiumIsOnFor14"),
         },
-        link: payments ? { ...pay, label: `or subscribe now, ${perPeriod(monthly, interval)}` } : undefined,
-        note: plan === "family" ? "No card for the trial. Invite up to 5 people by email." : "No card for the trial. When it ends, nothing is locked.",
+        link: payments ? { ...pay, label: t("orSubscribeNow", { value: perPeriod(monthly, interval) }) } : undefined,
+        note: plan === "family" ? t("noCardForTheTrial") : t("noCardForTheTrial2"),
       };
     }
     return {
       id: plan,
       ...base,
-      tag: plan === "premium" ? "Most popular" : undefined,
-      primary: payments ? { ...pay, label: `Subscribe ${interval === "year" ? "yearly" : "monthly"}` } : undefined,
-      disabled: payments ? undefined : "Trial used · payments open soon",
-      note: guessCurrency() === "eur" || billing.payments?.tax ? taxNote() : "Cancel any time.",
+      tag: plan === "premium" ? t("mostPopular") : undefined,
+      primary: payments ? { ...pay, label: interval === "year" ? t("subscribeYearly") : t("subscribeMonthly") } : undefined,
+      disabled: payments ? undefined : t("trialUsedPaymentsOpenSoon"),
+      note: guessCurrency() === "eur" || billing.payments?.tax ? taxNote() : t("cancelAnyTime"),
     };
   };
 
@@ -109,10 +112,10 @@ const PlanCards = ({
       : [
           {
             id: "free" as const,
-            name: "Free",
-            features: ["2 collections", "Share with up to 3 people", "Every security feature"],
-            tag: billing.plan === "free" ? "Current" : undefined,
-            note: "Nothing to pay, no time limit.",
+            name: t("free"),
+            features: [plural(2, "collection"), t("shareWithUpTo3"), t("everySecurityFeature")],
+            tag: billing.plan === "free" ? t("current") : undefined,
+            note: t("nothingToPayNoTime"),
           },
         ]),
     paid("premium"),
@@ -120,19 +123,19 @@ const PlanCards = ({
   ];
 
   const unit = (id: Card["id"]) => {
-    if (id === "free") return "forever";
-    const yearly = interval === "year" ? `, ${money(monthlyCents(billing, id, "year") * 12)} billed yearly` : "";
-    return `/ month${yearly}`;
+    if (id === "free") return t("forever");
+    const yearly = interval === "year" ? `, ${t("amountBilledYearly", { price: money(monthlyCents(billing, id, "year") * 12), afterDiscount: "" })}` : "";
+    return `${t("slashMonth")}${yearly}`;
   };
 
   return (
     <section id="billing-plans" className="billing-section" aria-labelledby="billing-plans-title">
       <div className="billing-section-head">
         <h2 id="billing-plans-title" className="billing-label">
-          {covered ? "A plan of your own" : "Plans"}
+          {covered ? t("aPlanOfYourOwn") : t("plans")}
         </h2>
         {payments && (
-          <div className="billing-interval" role="radiogroup" aria-label="Billing period">
+          <div className="billing-interval" role="radiogroup" aria-label={t("billingPeriod")}>
             {(["month", "year"] as Interval[]).map((value) => (
               <button
                 key={value}
@@ -142,8 +145,8 @@ const PlanCards = ({
                 className={`billing-interval-option${interval === value ? " is-active" : ""}`}
                 onClick={() => onInterval(value)}
               >
-                {value === "year" ? "Yearly" : "Monthly"}
-                {value === "year" && <span className="billing-interval-save">Save up to 28%</span>}
+                {value === "year" ? t("yearly") : t("monthly")}
+                {value === "year" && <span className="billing-interval-save">{t("saveUpTo28")}</span>}
               </button>
             ))}
           </div>
@@ -151,10 +154,10 @@ const PlanCards = ({
       </div>
       {covered && (
         <p className="billing-hint">
-          Optional: your vault is already covered. This starts a plan in your own name.{" "}
+          {t("optionalYourVaultIsAlready")}{" "}
           {onHide && (
             <Button type="link" size="small" className="billing-inline-link" onClick={onHide}>
-              Hide
+              {t("hide")}
             </Button>
           )}
         </p>

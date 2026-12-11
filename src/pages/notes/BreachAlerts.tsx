@@ -2,16 +2,21 @@ import { Button } from "antd";
 import { AlertOutlined, CloseOutlined } from "@ant-design/icons";
 import type { BreachAlert } from "../../utils/breachAlerts";
 import { leakedSummary } from "../../utils/breachAlerts";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+import { formatDate, formatNumber } from "../../i18n/format";
+
+const t = i18n.getFixedT(null, "items");
 
 // Breach alerts in the vault (docs/features/breach-alerts.md). Data: Have I Been Pwned (CC BY 4.0).
 const HIBP = "https://haveibeenpwned.com/PwnedWebsites";
 
 const when = (alert: BreachAlert) => {
   const date = alert.breach.breachDate || alert.breach.addedDate;
-  return new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(date, { day: "numeric", month: "short", year: "numeric" });
 };
 
-const logins = (n: number) => (n === 1 ? "1 login" : `${n} logins`);
+const logins = (n: number) => t("logins", { count: n });
 
 interface Actions {
   onChangePassword: (noteId: number) => void;
@@ -31,25 +36,25 @@ export const BreachBanner = ({
     <div className="breach-banner" role="alert">
       <AlertOutlined className="breach-banner-icon" />
       <span className="breach-banner-text">
-        <strong>{first.breach.title} was breached</strong> ({when(first)}). You have {logins(first.items.length)} there.
+        <Trans t={t} i18nKey="breachedBanner" values={{ title: first.breach.title, date: when(first), logins: logins(first.items.length) }} components={{ strong: <strong /> }} />
         {alerts.length > 1 && (
           <>
             {" "}
             <button type="button" className="breach-link" onClick={onSeeAll}>
-              +{alerts.length - 1} more
+              {t("more", { value: alerts.length - 1 })}
             </button>
           </>
         )}
       </span>
       <span className="breach-banner-actions">
         <Button size="small" type="primary" danger onClick={() => onChangePassword(first.items[0].id)}>
-          Change password
+          {t("changePassword")}
         </Button>
         <Button
           size="small"
           type="text"
           icon={<CloseOutlined />}
-          aria-label={`Dismiss the ${first.breach.title} alert`}
+          aria-label={t("dismissTheAlert", { title: first.breach.title })}
           onClick={() => onDismiss(first.breach.name)}
         />
       </span>
@@ -64,13 +69,13 @@ export const BreachedSites = ({
   onDismiss,
   onOpen,
 }: Actions & { alerts: BreachAlert[]; onOpen: (noteId: number) => void }) => (
-  <section className="breached-sites" aria-label="Breached sites">
+  <section className="breached-sites" aria-label={t("breachedSites")}>
     <div className="breached-sites-head">
-      <strong>Breached sites</strong>
+      <strong>{t("breachedSites")}</strong>
       <span>
         {alerts.length
-          ? `${alerts.length} site${alerts.length === 1 ? "" : "s"} you have logins on reported a breach.`
-          : "None of the sites you have logins on reported a breach. We check every day."}
+          ? t("sitesBreached", { count: alerts.length })
+          : t("noneOfTheSitesYou")}
       </span>
     </div>
     {alerts.map((alert) => (
@@ -78,11 +83,11 @@ export const BreachedSites = ({
         <div className="breached-site-main">
           <span className="breached-site-title">
             {alert.breach.title}
-            {!alert.breach.isVerified && <span className="breached-site-tag">unverified</span>}
+            {!alert.breach.isVerified && <span className="breached-site-tag">{t("unverified")}</span>}
           </span>
           <span className="breached-site-sub">
-            {when(alert)} · {leakedSummary(alert.breach.dataClasses)} leaked
-            {alert.breach.pwnCount > 0 && ` · ${alert.breach.pwnCount.toLocaleString()} accounts`}
+            {t("leakedLine", { date: when(alert), what: leakedSummary(alert.breach.dataClasses) })}
+            {alert.breach.pwnCount > 0 && ` · ${t("accounts", { count: alert.breach.pwnCount, formatted: formatNumber(alert.breach.pwnCount) })}`}
           </span>
           <span className="breached-site-items">
             {alert.items.map((item) => (
@@ -94,20 +99,16 @@ export const BreachedSites = ({
         </div>
         <span className="breached-site-actions">
           <Button size="small" type="primary" danger onClick={() => onChangePassword(alert.items[0].id)}>
-            Change password
+            {t("changePassword")}
           </Button>
           <Button size="small" type="text" onClick={() => onDismiss(alert.breach.name)}>
-            Dismiss
+            {t("dismiss")}
           </Button>
         </span>
       </div>
     ))}
     <p className="breached-sites-source">
-      Breach list from{" "}
-      <a href={HIBP} target="_blank" rel="noopener noreferrer">
-        Have I Been Pwned
-      </a>
-      . Matched on this device: we don&apos;t learn which sites you use.
+      <Trans t={t} i18nKey="breachListFromHaveI" components={{ a: <a href={HIBP} target="_blank" rel="noopener noreferrer" /> }} />
     </p>
   </section>
 );
@@ -137,13 +138,12 @@ export const BreachNews = ({ onOpen, onClose }: { onOpen: () => void; onClose: (
     <div className="breach-news" role="status">
       <AlertOutlined className="breach-banner-icon" />
       <span className="breach-banner-text">
-        <strong>New: free breach alerts.</strong> 2keevo now warns you when a site you have a login on reports a
-        breach, checked on this device.{" "}
+        <Trans t={t} i18nKey="newFreeBreachAlerts2keevo" components={{ strong: <strong /> }} />{" "}
         <button type="button" className="breach-link" onClick={onOpen}>
-          See your sites
+          {t("seeYourSites")}
         </button>
       </span>
-      <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Close" onClick={close} />
+      <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t("close")} onClick={close} />
     </div>
   );
 };

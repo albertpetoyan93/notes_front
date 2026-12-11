@@ -92,7 +92,7 @@ const BRANDS = new Map<string, Brand>([
   ...brand(SiGoogle, "#4285F4", "Google", ["google", "google.com"]),
   ...brand(SiGmail, "#EA4335", "Gmail", ["gmail", "gmail.com", "mail.google.com"]),
   ...brand(SiYoutube, "#FF0000", "YouTube", ["youtube", "youtube.com", "youtu.be"]),
-  ...brand(SiGoogledrive, "#4285F4", "Google Drive", [
+  ...brand(SiGoogledrive, "#4285F4", "Google Drive" /* i18n-ignore: a product name */, [
     "googledrive",
     "google drive",
     "drive.google.com",

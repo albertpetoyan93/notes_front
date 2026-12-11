@@ -2,6 +2,9 @@ import { Modal, message } from "antd";
 import { useEffect, useState } from "react";
 import { useBillingStore, type Billing, type BillingCompany, type Interval } from "../../../store/billingStore";
 import { currencyOf, date, daysLeft, money as formatMoney, monthlyCents, plural, taxNote, teamMonthly } from "./format";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 /** Subscribe a company to Team: monthly or yearly, with the exact total for its seats. */
 const SubscribeDialog = ({
@@ -35,9 +38,9 @@ const SubscribeDialog = ({
     const monthly = teamMonthly(billing, company, value);
     return {
       value,
-      label: value === "year" ? "Yearly" : "Monthly",
-      detail: `${money(monthlyCents(billing, "team", value))} per member a month${discount ? `, ${discount}% off` : ""}`,
-      total: value === "year" ? `${money(monthly * 12)} / year` : `${money(monthly)} / month`,
+      label: value === "year" ? t("yearly") : t("monthly"),
+      detail: `${t("perMemberAMonth", { price: money(monthlyCents(billing, "team", value)) })}${discount ? `, ${t("percentOff", { percent: discount })}` : ""}`,
+      total: value === "year" ? t("perYearShort", { price: money(monthly * 12) }) : t("perMonthShort", { price: money(monthly) }),
     };
   });
 
@@ -46,7 +49,7 @@ const SubscribeDialog = ({
     try {
       await checkout("team", interval, company.id);
     } catch (error: any) {
-      message.error(error?.message || "Could not open checkout");
+      message.error(error?.message || t("couldNotOpenCheckout"));
       setSaving(false);
     }
   };
@@ -54,8 +57,8 @@ const SubscribeDialog = ({
   return (
     <Modal
       open
-      title={suspended ? `Reopen ${company.name}` : `Subscribe ${company.name} to Team`}
-      okText="Continue to payment"
+      title={suspended ? t("reopen2", { name: company.name }) : t("subscribeToTeam", { name: company.name })}
+      okText={t("continueToPayment")}
       confirmLoading={saving}
       onOk={go}
       onCancel={onClose}
@@ -63,9 +66,9 @@ const SubscribeDialog = ({
     >
       <div className="billing-dialog">
         <p className="billing-hint">
-          {plural(members, "accepted member")}, billed for {plural(seats, "seat")}. Seats follow membership; pending invites are free.
+          {plural(members, "accepted member")}{t("billedFor")}{" "}{plural(seats, "seat")}{t("seatsFollowMembershipPendingInvites")}
         </p>
-        <div role="radiogroup" aria-label="Billing period" className="billing-options">
+        <div role="radiogroup" aria-label={t("billingPeriod")} className="billing-options">
           {options.map((option) => (
             <button
               key={option.value}
@@ -85,10 +88,10 @@ const SubscribeDialog = ({
         </div>
         <p className="billing-hint">
           {suspended
-            ? "The company reopens as soon as the payment goes through, with every item in place."
+            ? t("theCompanyReopensAsSoon")
             : trial?.trialEndsAt && daysLeft(trial.trialEndsAt) > 2
-              ? `Nothing is charged until the trial ends on ${date(trial.trialEndsAt)}. Members added later are charged for the rest of the period.`
-              : "Members added later are charged for the rest of the period."}
+              ? t("nothingIsChargedUntilThe", { value: date(trial.trialEndsAt) })
+              : t("membersAddedLaterAreCharged")}
           {currency === "eur" || billing.payments?.tax ? ` ${taxNote(currency)}` : ""}
         </p>
       </div>

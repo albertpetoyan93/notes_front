@@ -1,21 +1,42 @@
 import { create } from "zustand";
 import { useBillingStore, type Interval, type IntervalPreview, type RetryPreview } from "../../../store/billingStore";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 const BRANDS: Record<string, string> = {
-  visa: "Visa",
-  mastercard: "Mastercard",
-  amex: "American Express",
-  cartes_bancaires: "Carte Bancaire",
-  discover: "Discover",
-  diners: "Diners Club",
+  get visa() {
+    return t("visa");
+  },
+  get mastercard() {
+    return t("mastercard");
+  },
+  get amex() {
+    return t("americanExpress");
+  },
+  get cartes_bancaires() {
+    return t("carteBancaire");
+  },
+  get discover() {
+    return t("discover");
+  },
+  get diners() {
+    return t("dinersClub");
+  },
   jcb: "JCB",
   unionpay: "UnionPay",
 };
-const WALLETS: Record<string, string> = { apple_pay: "Apple Pay", google_pay: "Google Pay", link: "Link" };
+const WALLETS: Record<string, string> = { get apple_pay() {
+    return t("applePay");
+  }, get google_pay() {
+    return t("googlePay");
+  }, get link() {
+    return t("link");
+  } };
 
 /** "Visa •••• 4242", or "Visa •••• 4242 (Apple Pay)"; "your card" when Stripe has none on file. */
 export const cardLabel = (card: IntervalPreview["card"]) => {
-  if (!card) return "your card";
+  if (!card) return t("yourCard");
   const brand = BRANDS[card.brand] || card.brand.charAt(0).toUpperCase() + card.brand.slice(1);
   const wallet = card.wallet ? WALLETS[card.wallet] : null;
   return `${brand} •••• ${card.last4}${wallet ? ` (${wallet})` : ""}`;
@@ -43,14 +64,14 @@ type Run = (key: string, action: () => Promise<unknown>, done?: string) => Promi
  * Monthly ↔ yearly, only after the person has seen what it charges today and on which
  * card. `run` shows the button busy while Stripe prices it.
  */
-export const askIntervalSwitch = (to: Interval, run: Run, companyId?: number, planName = "Premium") =>
+export const askIntervalSwitch = (to: Interval, run: Run, companyId?: number, planName = t("premium")) =>
   run("interval", async () => {
     const preview = await useBillingStore.getState().previewInterval(to, companyId);
     useChargeDialog.getState().open({ kind: "interval", to, planName, companyId, preview });
   });
 
 /** A failed payment, charged again only after the person has seen the amount and the card. */
-export const askRetryPayment = (run: Run, companyId?: number, planName = "Premium") =>
+export const askRetryPayment = (run: Run, companyId?: number, planName = t("premium")) =>
   run("retry", async () => {
     const preview = await useBillingStore.getState().previewRetry(companyId);
     useChargeDialog.getState().open({ kind: "retry", planName, companyId, preview });

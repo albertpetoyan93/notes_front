@@ -1,3 +1,8 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "secrets");
+
 // One-time secret links, encrypted in the browser. The key is random and
 // lives only in the link after "#", which browsers never send to a server.
 // With a passphrase, a key derived from it (PBKDF2, 600k rounds) is mixed in,
@@ -90,7 +95,7 @@ const seal = async (key: CryptoKey, bytes: Uint8Array) => {
 export const sealSecret = async (payload: SecretPayload, passphrase?: string) => {
   const bytes = encoder.encode(JSON.stringify(payload));
   if (bytes.length > MAX_SECRET_BYTES) {
-    throw new Error("That is too much for one link (50 KB at most).");
+    throw new Error(t("thatIsTooMuchFor"));
   }
   const linkKey = random(32);
   const salt = passphrase ? random(16) : undefined;
@@ -144,9 +149,24 @@ export const secretLinkUrl = (id: string, fragment: string) =>
   `${window.location.origin}/s/${id}#${fragment}`;
 
 export const EXPIRY_OPTIONS = [
-  { value: 1, label: "1 hour" },
-  { value: 24, label: "1 day" },
-  { value: 168, label: "7 days" },
+  {
+    value: 1,
+    get label() {
+      return t("hours", { count: 1 });
+    },
+  },
+  {
+    value: 24,
+    get label() {
+      return t("dayOptions", { count: 1 });
+    },
+  },
+  {
+    value: 168,
+    get label() {
+      return t("dayOptions", { count: 7 });
+    },
+  },
 ];
 
 export const VIEW_OPTIONS = [1, 2, 3, 5, 10];

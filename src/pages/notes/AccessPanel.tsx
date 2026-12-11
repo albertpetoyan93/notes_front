@@ -16,6 +16,10 @@ import { useNavigate } from "react-router-dom";
 import { fetcherDelete, fetcherGet } from "../../configs/axios";
 import dayjsExtra from "../../utils/dayjs";
 import { collectionName } from "../../utils/vaultItems";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "items");
 
 type Route =
   | { type: "direct"; permission: "view" | "edit"; expiresAt: string | null }
@@ -53,25 +57,25 @@ interface AccessList {
 }
 
 const expiry = (expiresAt: string | null) =>
-  expiresAt ? ` · until ${dayjsExtra(expiresAt).format("D MMM YYYY")}` : "";
+  expiresAt ? t("untilDate", { date: dayjsExtra(expiresAt).format("D MMM YYYY") }) : "";
 
 const routeText = (route: Route) => {
   switch (route.type) {
     case "direct":
-      return `Shared with them directly${expiry(route.expiresAt)}`;
+      return t("sharedWithThemDirectly", { value: expiry(route.expiresAt) });
     case "collection":
       return route.collectionOwner
-        ? `Added to their collection "${collectionName(route.collectionId, route.collectionName)}"`
-        : `Through the shared collection "${collectionName(route.collectionId, route.collectionName)}"${expiry(route.expiresAt)}`;
+        ? t("addedToTheirCollection", { value: collectionName(route.collectionId, route.collectionName) })
+        : t("throughTheSharedCollection", { value: collectionName(route.collectionId, route.collectionName), value2: expiry(route.expiresAt) });
     case "company":
       if (route.role !== "member") {
-        return `Company ${route.role}: sees every collection, including "${collectionName(route.collectionId, route.collectionName)}"`;
+        return t(route.role === "owner" ? "companyOwnerSeesEvery" : "companyAdminSeesEvery", { value: collectionName(route.collectionId, route.collectionName) });
       }
       return route.everyone
-        ? `"${collectionName(route.collectionId, route.collectionName)}" is shared with everyone in the company`
+        ? t("sharedWithEveryone", { name: collectionName(route.collectionId, route.collectionName) })
         : route.group
-          ? `"${collectionName(route.collectionId, route.collectionName)}" is shared with a group they're in`
-          : `"${collectionName(route.collectionId, route.collectionName)}" is shared with them`;
+          ? t("sharedWithTheirGroup", { name: collectionName(route.collectionId, route.collectionName) })
+          : t("sharedWithThem", { name: collectionName(route.collectionId, route.collectionName) });
   }
 };
 
@@ -96,15 +100,15 @@ const RouteChip = ({ route }: { route: Route }) => {
     );
   const label =
     route.type === "direct"
-      ? "Direct"
+      ? t("direct")
       : route.type === "collection"
         ? route.collectionName
         : route.role !== "member"
-          ? `Company ${route.role}`
+          ? route.role === "owner" ? t("companyOwner") : t("companyAdmin")
           : route.everyone
-            ? `${route.collectionName} · everyone`
+            ? t("collectionEveryone", { name: route.collectionName })
             : route.group
-              ? `${route.collectionName} · group`
+              ? t("collectionGroup", { name: route.collectionName })
               : route.collectionName;
 
   return (
@@ -113,7 +117,7 @@ const RouteChip = ({ route }: { route: Route }) => {
         <span className="access-chip-text">
           {icon}
           <span className="access-chip-label">{label}</span>
-          {until && <span className="access-chip-until">until {until}</span>}
+          {until && <span className="access-chip-until">{t("until", { until })}</span>}
         </span>
       </Tooltip>
     </span>
@@ -141,7 +145,7 @@ const AccessPanel = ({
       setAccess(await fetcherGet(`/api/notes/${noteId}/access`));
       setError("");
     } catch (err: any) {
-      setError(err?.message || "Could not load who has access");
+      setError(err?.message || t("couldNotLoadWhoHas"));
     }
   }, [noteId]);
 
@@ -151,36 +155,36 @@ const AccessPanel = ({
 
   const revokeDirect = (person: Person) =>
     Modal.confirm({
-      title: `Stop sharing with ${person.name}?`,
-      content: "They lose this item at once. You can share it with them again later.",
-      okText: "Revoke",
+      title: t("stopSharingWith", { name: person.name }),
+      content: t("theyLoseThisItemAt"),
+      okText: t("revoke"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherDelete(`/api/notes/${noteId}/share/${person.userId}`);
-          message.success("Access revoked");
+          message.success(t("accessRevoked"));
           await load();
           onChanged();
         } catch (err: any) {
-          message.error(err?.message || "Could not revoke access");
+          message.error(err?.message || t("couldNotRevokeAccess"));
         }
       },
     });
 
   const revokeCollection = (person: Person, route: Extract<Route, { type: "collection" }>) =>
     Modal.confirm({
-      title: `Remove ${person.name} from "${route.collectionName}"?`,
-      content: `They lose every item in "${route.collectionName}", not only this one.`,
-      okText: "Remove from collection",
+      title: t("removeFrom", { name: person.name, collectionName: route.collectionName }),
+      content: t("theyLoseEveryItemIn", { collectionName: route.collectionName }),
+      okText: t("removeFromCollection"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherDelete(`/api/collections/${route.collectionId}/share/${person.userId}`);
-          message.success("Access revoked");
+          message.success(t("accessRevoked"));
           await load();
           onChanged();
         } catch (err: any) {
-          message.error(err?.message || "Only the collection's owner can change its sharing");
+          message.error(err?.message || t("onlyTheCollectionsOwnerCan"));
         }
       },
     });
@@ -188,21 +192,21 @@ const AccessPanel = ({
   const routeAction = (person: Person, route: Route): ChipAction | null => {
     if (route.type === "direct" && isOwner) {
       return {
-        label: `Stop sharing with ${person.name}`,
+        label: t("stopSharingWith2", { name: person.name }),
         danger: true,
         onClick: () => revokeDirect(person),
       };
     }
     if (route.type === "collection" && !route.collectionOwner && isOwner) {
       return {
-        label: `Remove ${person.name} from "${route.collectionName}"`,
+        label: t("removeFrom2", { name: person.name, collectionName: route.collectionName }),
         danger: true,
         onClick: () => revokeCollection(person, route),
       };
     }
     if (route.type === "company" && access?.companyId) {
       return {
-        label: "Manage in company settings",
+        label: t("manageInCompanySettings"),
         onClick: () => navigate(`/company/${access.companyId}?tab=collections`),
       };
     }
@@ -226,12 +230,12 @@ const AccessPanel = ({
         <span className="access-summary-text">
           <TeamOutlined />
           {access.count === 0
-            ? "Only the owner"
-            : `${access.count} ${access.count === 1 ? "person" : "people"} besides the owner`}
+            ? t("onlyTheOwner")
+            : t("besidesOwner", { people: plural(access.count, "person") })}
         </span>
         {isOwner && !access.companyId && (
           <Button size="small" type="primary" icon={<UserAddOutlined />} onClick={onAddPeople}>
-            Add
+            {t("add")}
           </Button>
         )}
       </div>
@@ -245,7 +249,7 @@ const AccessPanel = ({
             <div className="access-main">
               <div className="access-name">
                 <strong>{ownerPerson.name}</strong>
-                <span className="access-pill is-owner">Owner</span>
+                <span className="access-pill is-owner">{t("owner")}</span>
               </div>
               <span className="access-email">{ownerPerson.email}</span>
             </div>
@@ -269,7 +273,7 @@ const AccessPanel = ({
                   <strong>{person.name}</strong>
                   <span className={`access-pill${canEdit ? " is-edit" : ""}`}>
                     {canEdit ? <EditOutlined /> : <EyeOutlined />}
-                    {canEdit ? "Can edit" : "Can view"}
+                    {canEdit ? t("canEdit") : t("canView")}
                   </span>
                 </div>
                 <span className="access-email">{person.email}</span>
@@ -301,7 +305,7 @@ const AccessPanel = ({
       </ul>
 
       {access.people.length === 0 && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Not shared with anyone" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("notSharedWithAnyone")} />
       )}
     </div>
   );

@@ -11,8 +11,21 @@ import {
   type RecoveryRequestRow,
   type RequestAction,
 } from "./recoveryRequestState";
+import i18n from "../../i18n";
 
-const actionLabel: Record<RequestAction, string> = { approve: "Approve", cancel: "Cancel", complete: "Complete" };
+const t = i18n.getFixedT(null, "company");
+
+const actionLabel: Record<RequestAction, string> = {
+  get approve() {
+    return t("approveWord");
+  },
+  get cancel() {
+    return t("cancelWord");
+  },
+  get complete() {
+    return t("completeWord");
+  },
+};
 
 /** Vault recovery requests: ask, approve (another custodian), wait, then a custodian completes. */
 const RecoveryRequestsPanel = ({
@@ -64,10 +77,10 @@ const RecoveryRequestsPanel = ({
       const base = `/api/companies/${companyId}/recovery/requests/${row.id}`;
       if (action === "complete") await completeRecoveryRequest(companyId, row.id);
       else await fetcherPost(`${base}/${action}`, {});
-      message.success(action === "complete" ? `${row.granteeEmail} can now open the vault` : action === "approve" ? "Approved" : "Cancelled");
+      message.success(action === "complete" ? t("canNowOpenTheVault", { granteeEmail: row.granteeEmail }) : action === "approve" ? t("approved") : t("cancelled"));
       await load();
     } catch (error: any) {
-      message.error(error?.message || "Something went wrong. Try again.");
+      message.error(error?.message || t("somethingWentWrongTryAgain"));
     } finally {
       setBusy(null);
     }
@@ -75,17 +88,17 @@ const RecoveryRequestsPanel = ({
 
   const ask = async () => {
     if (!form.collectionId || !form.granteeUserId || form.reason.trim().length < 3) {
-      message.warning("Choose the vault and the person, and give a reason");
+      message.warning(t("chooseTheVaultAndThe"));
       return;
     }
     setBusy("ask");
     try {
       await axios.post(`/api/companies/${companyId}/recovery/requests`, form);
-      message.success("Recovery requested. Another custodian must approve it.");
+      message.success(t("recoveryRequestedAnotherCustodianMust"));
       setAsking(false);
       await load();
     } catch (error: any) {
-      message.error(error?.message || "Could not request the recovery");
+      message.error(error?.message || t("couldNotRequestTheRecovery"));
     } finally {
       setBusy(null);
     }
@@ -102,8 +115,8 @@ const RecoveryRequestsPanel = ({
     <div className="recovery-requests">
       <div className="manage-head">
         <div>
-          <h3>{readOnly ? "Past recovery requests" : "Recovery requests"}</h3>
-          <p>The second approval is a check by another person, not extra encryption.</p>
+          <h3>{readOnly ? t("pastRecoveryRequests") : t("recoveryRequests")}</h3>
+          <p>{t("theSecondApprovalIsA")}</p>
         </div>
         {canAsk && (
           <Button
@@ -112,15 +125,15 @@ const RecoveryRequestsPanel = ({
               setAsking(true);
             }}
           >
-            New request
+            {t("newRequest")}
           </Button>
         )}
       </div>
       {isCustodian && !holdsKey && (
-        <p className="policy-intro">You don't hold the recovery key yet. Another custodian gives it to you when they open 2keevo.</p>
+        <p className="policy-intro">{t("youDontHoldTheRecovery")}</p>
       )}
       {!rows ? null : rows.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No recovery requests" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noRecoveryRequests")} />
       ) : (
         <ul className="manage-list">
           {rows.map((row) => {
@@ -157,9 +170,9 @@ const RecoveryRequestsPanel = ({
       )}
 
       <Modal
-        title="Request a vault recovery"
+        title={t("requestAVaultRecovery")}
         open={asking}
-        okText="Request"
+        okText={t("request")}
         confirmLoading={busy === "ask"}
         onOk={ask}
         onCancel={() => setAsking(false)}
@@ -167,31 +180,31 @@ const RecoveryRequestsPanel = ({
       >
         <Space direction="vertical" style={{ width: "100%" }}>
           <Select
-            placeholder="Vault"
+            placeholder={t("vault")}
             value={form.collectionId}
             onChange={(collectionId) => setForm((current) => ({ ...current, collectionId }))}
             options={formOptions.vaults.map((collection) => ({ value: collection.id, label: vaultName(collection.id) }))}
-            notFoundContent="No vault can be recovered yet (a key holder's 2keevo makes its recovery copy)"
+            notFoundContent={t("noVaultCanBeRecovered")}
           />
           <Select
-            placeholder="Person who gets access"
+            placeholder={t("personWhoGetsAccess")}
             value={form.granteeUserId}
             showSearch
             optionFilterProp="label"
             onChange={(granteeUserId) => setForm((current) => ({ ...current, granteeUserId }))}
             options={formOptions.people.map((member) => ({ value: member.userId, label: member.email }))}
-            notFoundContent="Only people with end-to-end encryption on can get a vault's key"
+            notFoundContent={t("onlyPeopleWithEndTo")}
           />
           <Select
             value={form.permission}
             onChange={(permission) => setForm((current) => ({ ...current, permission }))}
             options={[
-              { value: "view", label: "View only" },
-              { value: "edit", label: "Can edit" },
+              { value: "view", label: t("viewOnly") },
+              { value: "edit", label: t("canEdit2") },
             ]}
           />
           <Input.TextArea
-            placeholder="Why (everyone involved sees this)"
+            placeholder={t("whyEveryoneInvolvedSeesThis")}
             maxLength={500}
             value={form.reason}
             onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))}

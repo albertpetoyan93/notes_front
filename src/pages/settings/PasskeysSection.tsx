@@ -13,6 +13,9 @@ import {
   suggestedPasskeyName,
   type PasskeyRow,
 } from "../../utils/passkeys";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "settings");
 
 const errorText = (err: any, fallback: string) => err?.message || fallback;
 
@@ -41,7 +44,7 @@ const AddPasskeyModal = ({
       const passkey = await addPasskey(password, name);
       onClose(passkey);
     } catch (err) {
-      if (!isCancelled(err)) message.error(errorText(err, "Could not add the passkey"));
+      if (!isCancelled(err)) message.error(errorText(err, t("couldNotAddThePasskey")));
     } finally {
       setBusy(false);
     }
@@ -50,8 +53,8 @@ const AddPasskeyModal = ({
   return (
     <Modal
       open={open}
-      title="Add a passkey"
-      okText="Continue"
+      title={t("addAPasskey")}
+      okText={t("continue")}
       onCancel={() => onClose(null)}
       onOk={submit}
       okButtonProps={{ loading: busy, disabled: !password }}
@@ -59,11 +62,10 @@ const AddPasskeyModal = ({
     >
       <div className="code-modal passkey-modal">
         <p>
-          Your device will ask for your face, fingerprint or screen lock. After that you can sign
-          in to 2keevo without your password.
+          {t("yourDeviceWillAskFor")}
         </p>
         <label htmlFor="passkey-password">
-          Your master password
+          {t("yourMasterPassword")}
         </label>
         <Input.Password
           id="passkey-password"
@@ -73,7 +75,7 @@ const AddPasskeyModal = ({
           onChange={(event) => setPassword(event.target.value)}
           onPressEnter={submit}
         />
-        <label htmlFor="passkey-name">Name, so you recognise it later</label>
+        <label htmlFor="passkey-name">{t("nameSoYouRecogniseIt")}</label>
         <Input
           id="passkey-name"
           value={name}
@@ -99,9 +101,9 @@ const PasskeysSection = () => {
     try {
       const updated = await enablePasskeyUnlock();
       setPasskeys((rows) => rows?.map((row) => (row.id === updated.id ? updated : row)) || null);
-      message.success(`“${updated.name}” now opens your vault too.`);
+      message.success(t("nowOpensYourVaultToo", { name: updated.name }));
     } catch (err) {
-      if (!isCancelled(err)) message.error(errorText(err, "Could not set up unlock with this passkey"));
+      if (!isCancelled(err)) message.error(errorText(err, t("couldNotSetUpUnlock")));
     } finally {
       setEnabling(false);
     }
@@ -112,7 +114,7 @@ const PasskeysSection = () => {
       setPasskeys(await fetcherGet("/api/auth/passkeys"));
     } catch (err) {
       setPasskeys([]);
-      message.error(errorText(err, "Could not load your passkeys"));
+      message.error(errorText(err, t("couldNotLoadYourPasskeys")));
     }
   }, []);
 
@@ -123,26 +125,26 @@ const PasskeysSection = () => {
   const rename = (passkey: PasskeyRow) => {
     let next = passkey.name;
     Modal.confirm({
-      title: "Rename passkey",
+      title: t("renamePasskey"),
       icon: null,
       content: (
         <Input
           defaultValue={passkey.name}
           maxLength={100}
           autoFocus
-          aria-label="Passkey name"
+          aria-label={t("passkeyName")}
           onChange={(event) => {
             next = event.target.value;
           }}
         />
       ),
-      okText: "Save",
+      okText: t("save"),
       onOk: async () => {
         try {
           const { data } = await axios.patch(`/api/auth/passkeys/${passkey.id}`, { name: next });
           setPasskeys((rows) => rows?.map((row) => (row.id === passkey.id ? data : row)) || null);
         } catch (err) {
-          message.error(errorText(err, "Could not rename the passkey"));
+          message.error(errorText(err, t("couldNotRenameThePasskey")));
         }
       },
     });
@@ -150,17 +152,17 @@ const PasskeysSection = () => {
 
   const remove = (passkey: PasskeyRow) => {
     Modal.confirm({
-      title: `Remove "${passkey.name}"?`,
+      title: t("remove", { name: passkey.name }),
       content:
-        "You won't be able to sign in with it anymore. Your password keeps working. To fully clean up, also delete it from the device or password manager that holds it.",
-      okText: "Remove",
+        t("youWontBeAbleTo"),
+      okText: t("remove2"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherDelete(`/api/auth/passkeys/${passkey.id}`);
           setPasskeys((rows) => rows?.filter((row) => row.id !== passkey.id) || null);
         } catch (err) {
-          message.error(errorText(err, "Could not remove the passkey"));
+          message.error(errorText(err, t("couldNotRemoveThePasskey")));
         }
       },
     });
@@ -169,16 +171,15 @@ const PasskeysSection = () => {
   return (
     <section className="security-section">
       <div className="security-section-head">
-        <h2>Passkeys</h2>
+        <h2>{t("passkeys")}</h2>
         {supported && passkeys && passkeys.length > 0 && (
           <Button icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-            Add a passkey
+            {t("addAPasskey")}
           </Button>
         )}
       </div>
       <p className="security-section-note">
-        Sign in with your face, fingerprint or screen lock instead of your password. A passkey
-        can't be phished, and it replaces the 2FA code too.
+        {t("signInWithYourFace")}
       </p>
 
       {!passkeys ? (
@@ -192,17 +193,17 @@ const PasskeysSection = () => {
               <KeyOutlined />
             </span>
             <div className="manage-main">
-              <strong>No passkeys yet</strong>
+              <strong>{t("noPasskeysYet")}</strong>
               <span>
                 {supported
-                  ? "Add one for this device. Synced passkeys (iCloud Keychain, Google Password Manager) then work on your other devices too."
-                  : "This browser doesn't support passkeys. Try a recent Chrome, Edge, Safari or Firefox."}
+                  ? t("addOneForThisDevice")
+                  : t("thisBrowserDoesntSupportPasskeys")}
               </span>
             </div>
             <div className="manage-actions">
               {supported && (
                 <Button type="primary" onClick={() => setAdding(true)}>
-                  Add a passkey
+                  {t("addAPasskey")}
                 </Button>
               )}
             </div>
@@ -218,27 +219,27 @@ const PasskeysSection = () => {
               <div className="manage-main">
                 <strong>
                   {passkey.name}{" "}
-                  {passkey.synced ? <Tag color="purple">Synced</Tag> : <Tag>This device only</Tag>}
-                  {e2e && passkey.unlocksVault && <Tag color="green">Unlocks vault</Tag>}
+                  {passkey.synced ? <Tag color="purple">{t("synced")}</Tag> : <Tag>{t("thisDeviceOnly")}</Tag>}
+                  {e2e && passkey.unlocksVault && <Tag color="green">{t("unlocksVault")}</Tag>}
                 </strong>
                 <span>
-                  {`Added ${dayjsExtra(passkey.createdAt).format("ll")} · `}
+                  {t("addedOn", { date: dayjsExtra(passkey.createdAt).format("ll") })}
                   {passkey.lastUsedAt
-                    ? `Last used ${dayjsExtra(passkey.lastUsedAt).fromNow()}`
-                    : "Not used yet"}
+                    ? t("lastUsed", { value: dayjsExtra(passkey.lastUsedAt).fromNow() })
+                    : t("notUsedYet")}
                 </span>
               </div>
               <div className="manage-actions">
                 {e2e && !passkey.unlocksVault && supported && (
                   <Button size="small" loading={enabling} onClick={turnOnUnlock}>
-                    Use to unlock
+                    {t("useToUnlock")}
                   </Button>
                 )}
                 <Button size="small" onClick={() => rename(passkey)}>
-                  Rename
+                  {t("rename")}
                 </Button>
                 <Button size="small" danger onClick={() => remove(passkey)}>
-                  Remove
+                  {t("remove2")}
                 </Button>
               </div>
             </li>
@@ -254,8 +255,8 @@ const PasskeysSection = () => {
             setPasskeys((rows) => [...(rows || []), added]);
             message.success(
               e2e
-                ? "Passkey added. To open your vault with it too, choose “Use to unlock”."
-                : "Passkey added. Next time, choose “Sign in with a passkey”."
+                ? t("passkeyAddedToOpenYour")
+                : t("passkeyAddedNextTimeChoose")
             );
           }
         }}

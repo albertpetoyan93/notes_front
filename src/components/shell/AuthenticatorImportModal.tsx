@@ -26,6 +26,11 @@ import {
   parseTotp,
   readQrImage,
 } from "../../utils/totp";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "shell");
 
 type Step = "scan" | "review" | "importing" | "done";
 // What to do with one account: add it to a login (its id), create one, or skip it.
@@ -36,8 +41,6 @@ interface Row extends MigratedAccount {
   target: Target;
 }
 
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 const hasKey = (note: Note) =>
   noteFields(note).some((field) => isTotpLabel(field.label) && parseTotp(field.value));
@@ -104,7 +107,7 @@ const AuthenticatorImportModal = () => {
     try {
       addText(await readQrImage(file));
     } catch (scanError) {
-      setError(scanError instanceof Error ? scanError.message : "Could not read that image.");
+      setError(scanError instanceof Error ? scanError.message : t("couldNotReadThatImage"));
     } finally {
       setBusy(false);
     }
@@ -115,7 +118,7 @@ const AuthenticatorImportModal = () => {
     try {
       addText(text);
     } catch (scanError) {
-      setError(scanError instanceof Error ? scanError.message : "Could not read that QR code.");
+      setError(scanError instanceof Error ? scanError.message : t("couldNotReadThatQr"));
     }
   };
 
@@ -234,13 +237,13 @@ const AuthenticatorImportModal = () => {
       try {
         const response = await importNotes(
           toCreate.map((row) => ({
-            title: row.issuer || row.name || "Authenticator code",
+            title: row.issuer || row.name || t("authenticatorCode"),
             category: "password",
             content: {
               mainContent: "",
               customFields: [
                 ...(row.name
-                  ? [{ label: row.name.includes("@") ? "Email" : "Username", value: row.name }]
+                  ? [{ label: row.name.includes("@") ? t("email") : t("username"), value: row.name }]
                   : []),
                 { label: TOTP_FIELD_LABEL, value: row.uri },
               ],
@@ -274,19 +277,19 @@ const AuthenticatorImportModal = () => {
     step === "scan" ? (
       <Button type="primary" disabled={!accounts.length || busy} onClick={review}>
         {missing > 0
-          ? `Continue without ${plural(missing, "code")}`
-          : `Continue with ${plural(accounts.length, "account")}`}
+          ? t("continueWithout", { what: plural(missing, "code") })
+          : t("continueWith", { what: plural(accounts.length, "account") })}
       </Button>
     ) : step === "review" ? (
       <>
-        <Button onClick={() => setStep("scan")}>Back</Button>
+        <Button onClick={() => setStep("scan")}>{t("back")}</Button>
         <Button type="primary" disabled={!total} onClick={runImport}>
-          Import {plural(total, "account")}
+          {t("importWhat", { what: plural(total, "account") })}
         </Button>
       </>
     ) : step === "done" ? (
       <Button type="primary" onClick={() => setOpen(false)}>
-        Done
+        {t("done")}
       </Button>
     ) : null;
 
@@ -305,7 +308,7 @@ const AuthenticatorImportModal = () => {
       closable={step !== "importing"}
       maskClosable={step !== "importing"}
       keyboard={step !== "importing"}
-      title={step === "scan" ? "Import from Google Authenticator" : "Add authenticator keys"}
+      title={step === "scan" ? t("importFromGoogleAuthenticator") : t("addAuthenticatorKeys")}
       width={620}
       footer={footer}
       destroyOnHidden
@@ -314,14 +317,12 @@ const AuthenticatorImportModal = () => {
       {step === "scan" && (
         <div className="import-step">
           <ol className="import-steps">
-            <li>On your phone, open Google Authenticator.</li>
+            <li>{t("onYourPhoneOpenGoogle")}</li>
             <li>
-              Tap <strong>⋮</strong> (or ☰) → <strong>Transfer accounts</strong> →{" "}
-              <strong>Export accounts</strong>, choose the accounts, and tap Next.
+              <Trans t={t} i18nKey="tapOrTransferAccountsExport" components={{ strong: <strong />, strong2: <strong />, strong3: <strong /> }} />
             </li>
             <li>
-              Take a screenshot of each QR code it shows and add them here, or scan them live
-              with the buttons below.
+              {t("takeAScreenshotOfEach")}
             </li>
           </ol>
           <Upload.Dragger
@@ -337,18 +338,18 @@ const AuthenticatorImportModal = () => {
             <p className="ant-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p className="ant-upload-text">Drop the screenshots here, click to choose, or paste</p>
+            <p className="ant-upload-text">{t("dropTheScreenshotsHereClick")}</p>
           </Upload.Dragger>
           {(canUseCamera() || canShareScreen()) && (
             <div className="auth-import-scan">
               {canUseCamera() && (
                 <Button icon={<CameraOutlined />} disabled={busy} onClick={() => setScanner("camera")}>
-                  Scan with the camera
+                  {t("scanWithTheCamera")}
                 </Button>
               )}
               {canShareScreen() && (
                 <Button icon={<DesktopOutlined />} disabled={busy} onClick={() => setScanner("screen")}>
-                  Scan from the screen
+                  {t("scanFromTheScreen")}
                 </Button>
               )}
             </div>
@@ -358,7 +359,7 @@ const AuthenticatorImportModal = () => {
             source={scanner || "camera"}
             continuous
             className="auth-import-modal"
-            title={scanner === "screen" ? "Scan the QR codes on your screen" : "Scan the transfer QR codes"}
+            title={scanner === "screen" ? t("scanTheQrCodesOn") : t("scanTheTransferQrCodes")}
             onResult={addCameraText}
             onClose={() => setScanner(null)}
             status={
@@ -369,9 +370,9 @@ const AuthenticatorImportModal = () => {
               ) : scanned > 0 ? (
                 <p className={`auth-import-status${missing ? " is-partial" : ""}`}>
                   {missing ? <WarningFilled /> : <CheckCircleFilled />}{" "}
-                  {plural(accounts.length, "account")} found
-                  {expected > 1 ? ` · ${scanned} of ${expected} QR codes` : ""}
-                  {missing ? ". Show the next QR code." : ". You can close the camera."}
+                  {t("accountsFound", { accounts: plural(accounts.length, "account") })}
+                  {expected > 1 ? t("ofQrCodes", { scanned, expected }) : ""}
+                  {missing ? t("showTheNextQrCode") : t("youCanCloseTheCamera")}
                 </p>
               ) : null
             }
@@ -379,9 +380,9 @@ const AuthenticatorImportModal = () => {
           {scanned > 0 && (
             <p className={`auth-import-status${missing ? " is-partial" : ""}`} aria-live="polite">
               {missing ? <WarningFilled /> : <CheckCircleFilled />}{" "}
-              {plural(accounts.length, "account")} found
-              {expected > 1 ? ` · ${scanned} of ${expected} QR codes` : ""}
-              {missing ? ". Add the other QR codes from the same transfer." : ""}
+              {t("accountsFound", { accounts: plural(accounts.length, "account") })}
+              {expected > 1 ? t("ofQrCodes", { scanned, expected }) : ""}
+              {missing ? t("addTheOtherQrCodes") : ""}
             </p>
           )}
           {error && (
@@ -390,8 +391,7 @@ const AuthenticatorImportModal = () => {
             </p>
           )}
           <p className="import-privacy">
-            <LockOutlined /> The screenshots are read on this device and never uploaded. Delete
-            them afterwards: anyone with them can make your codes.
+            <LockOutlined />{" "}{t("theScreenshotsAreReadOn")}
           </p>
         </div>
       )}
@@ -399,8 +399,7 @@ const AuthenticatorImportModal = () => {
       {step === "review" && (
         <div className="import-step">
           <p className="auth-import-hint">
-            Choose where each code goes. We picked the login that matches the site and account
-            name.
+            {t("chooseWhereEachCodeGoes")}
           </p>
           <ul className="auth-import-list">
             {rows.map((row) => (
@@ -410,7 +409,7 @@ const AuthenticatorImportModal = () => {
                   note={{ title: row.issuer || row.name, category: "password", content: {} }}
                 />
                 <span className="auth-import-account">
-                  <strong>{row.issuer || "No site name"}</strong>
+                  <strong>{row.issuer || t("noSiteName")}</strong>
                   <small>{row.problem || row.name}</small>
                 </span>
                 <Select
@@ -420,14 +419,14 @@ const AuthenticatorImportModal = () => {
                   showSearch
                   optionFilterProp="label"
                   popupMatchSelectWidth={false}
-                  aria-label={`Where to put ${row.issuer || row.name}`}
+                  aria-label={t("whereToPut", { value: row.issuer || row.name })}
                   options={[
-                    { value: "new", label: "Create a new login" },
-                    { value: "skip", label: "Skip" },
+                    { value: "new", label: t("createANewLogin") },
+                    { value: "skip", label: t("skip") },
                     ...loginOptions.map((option) => {
                       const note = logins.find((item) => item.id === option.value);
                       return note && hasKey(note)
-                        ? { ...option, label: `${option.label} (replaces its key)` }
+                        ? { ...option, label: t("replacesItsKey", { label: option.label }) }
                         : option;
                     }),
                   ]}
@@ -442,7 +441,7 @@ const AuthenticatorImportModal = () => {
         <div className="import-step import-progress" aria-live="polite">
           <Progress percent={Math.round((100 * done) / Math.max(total, 1))} />
           <p>
-            Importing {done} of {total}… Keep this window open.
+            {t("importingOfKeepThisWindow", { done, total })}
           </p>
         </div>
       )}
@@ -457,24 +456,23 @@ const AuthenticatorImportModal = () => {
           <h3 className="display-font">
             {result.added + result.created
               ? [
-                  result.added ? `Added to ${plural(result.added, "login")}` : "",
-                  result.created ? `created ${plural(result.created, "new login")}` : "",
+                  result.added ? t("addedTo", { what: plural(result.added, "login") }) : "",
+                  result.created ? t("createdWhat", { what: plural(result.created, "new login") }) : "",
                 ]
                   .filter(Boolean)
                   .join(", ")
                   .replace(/^./, (char) => char.toUpperCase())
-              : "Nothing was imported"}
+              : t("nothingWasImported")}
           </h3>
           {result.failed > 0 && (
             <p className="import-error">
-              <WarningFilled /> {plural(result.failed, "account")} could not be imported.
+              <WarningFilled /> {t("couldNotImport", { what: plural(result.failed, "account") })}
             </p>
           )}
           <div className="import-warning">
             <WarningFilled />
             <span>
-              Delete the screenshots now. Keep the accounts in Google Authenticator until you've
-              signed in once with a 2keevo code.
+              {t("deleteTheScreenshotsNowKeep")}
             </span>
           </div>
         </div>

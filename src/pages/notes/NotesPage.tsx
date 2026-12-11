@@ -35,6 +35,9 @@ import { isNoteOwner } from "./NoteActions";
 import NoteEditor from "./NoteEditor";
 import ShareModal from "./ShareModal";
 import "./NotesPage.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 const PHONE = "(max-width: 820px)";
 // How often items waiting for their collection key are checked again.
@@ -69,11 +72,11 @@ const undoToast = (text: string, undo: () => Promise<void>) => {
             try {
               await undo();
             } catch {
-              message.error("Could not undo");
+              message.error(t("couldNotUndo"));
             }
           }}
         >
-          Undo
+          {t("undo")}
         </Button>
       </span>
     ),
@@ -261,7 +264,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       await toggleFavorite(note.id);
       refreshVault();
     } catch {
-      message.error("Could not update favorites");
+      message.error(t("couldNotUpdateFavorites"));
     }
   };
 
@@ -270,12 +273,12 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       await deleteNote(note.id);
       if (nav.item === note.id) nav.selectItem(null);
       refreshVault();
-      undoToast(`“${note.title}” moved to Trash`, async () => {
+      undoToast(t("movedToTrash", { title: note.title }), async () => {
         await restoreNote(note.id);
         await afterChange();
       });
     } catch {
-      message.error("Could not move it to Trash");
+      message.error(t("couldNotMoveItTo"));
     }
   };
 
@@ -284,9 +287,9 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       await restoreNote(note.id);
       nav.selectItem(null);
       refreshVault();
-      message.success(`“${note.title}” restored`);
+      message.success(t("restored", { title: note.title }));
     } catch {
-      message.error("Could not restore it");
+      message.error(t("couldNotRestoreIt"));
     }
   };
 
@@ -297,26 +300,26 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       await removeNoteFromCollection(collection.id, note.id);
       nav.selectItem(null);
       await afterChange();
-      undoToast(`Removed from ${collection.name}`, async () => {
+      undoToast(t("removedFrom", { name: collection.name }), async () => {
         await addNotesToCollection(collection.id, [note.id]);
         await afterChange();
       });
     } catch (error: any) {
-      message.error(error?.message || "Could not remove it");
+      message.error(error?.message || t("couldNotRemoveIt"));
     }
   };
 
   // Emptying the trash is permanent, so it asks first.
   const handleEmptyTrash = () => {
     Modal.confirm({
-      title: "Empty Trash?",
-      content: "This permanently deletes every item in the Trash.",
-      okText: "Delete permanently",
+      title: t("emptyTrash"),
+      content: t("thisPermanentlyDeletesEveryItem"),
+      okText: t("deletePermanently"),
       okButtonProps: { danger: true },
       onOk: async () => {
         const deleted = await emptyTrash();
         message.success(
-          deleted === 1 ? "Deleted 1 item" : `Deleted ${deleted} items`,
+          t("deletedItems", { count: deleted }),
         );
         nav.selectItem(null);
         afterChange();
@@ -331,13 +334,11 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
     await afterChange();
     if (result.skipped) {
       message.warning(
-        `Updated ${result.updated}. Skipped ${result.skipped} you do not own.`,
+        t("updatedSkippedYouDoNot", { updated: result.updated, skipped: result.skipped }),
       );
     } else {
       message.success(
-        result.updated === 1
-          ? "Updated 1 item"
-          : `Updated ${result.updated} items`,
+        t("updatedItems", { count: result.updated }),
       );
     }
   };
@@ -352,7 +353,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       );
       await finishBulk(result);
     } catch (error: any) {
-      message.error(error?.message || "Could not move the items");
+      message.error(error?.message || t("couldNotMoveTheItems"));
     }
   };
 
@@ -363,54 +364,53 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
       setCheckedIds([]);
       setSelecting(false);
       await afterChange();
-      const moved = result.updated === 1 ? "1 item" : `${result.updated} items`;
       undoToast(
-        `Moved ${moved} to Trash${result.skipped ? `. Skipped ${result.skipped} you do not own` : ""}`,
+        `${t("movedToTrash", { count: result.updated })}${result.skipped ? t("skippedNotOwned", { skipped: result.skipped }) : ""}`,
         async () => {
           await Promise.allSettled(ids.map((id) => restoreNote(id)));
           await afterChange();
         },
       );
     } catch (error: any) {
-      message.error(error?.message || "Could not move the items to Trash");
+      message.error(error?.message || t("couldNotMoveTheItems2"));
     }
   };
 
   const title = isHealth
-    ? "Security health"
+    ? t("securityHealth")
     : isTrash
-      ? "Trash"
+      ? t("trashTitle")
       : nav.view === "favorites"
-        ? "Favorites"
+        ? t("favoritesTitle")
         : nav.view === "shared"
-          ? "Shared with me"
+          ? t("sharedWithMe")
           : activeCollection
             ? activeCollection.name
             : nav.category
               ? categoryPlural(nav.category)
               : nav.tag
                 ? `#${nav.tag}`
-                : "All items";
+                : t("allItems");
 
   const [emptyTitle, emptyText] = nav.search
-    ? ["No matches", `Nothing here matches “${nav.search}”.`]
+    ? [t("noMatches"), t("nothingHereMatches", { search: nav.search })]
     : isHealth
-      ? ["All clear", "No weak, reused or old passwords."]
+      ? [t("allClear"), t("noWeakReusedOrOld")]
       : isTrash
-        ? ["Trash is empty", "Deleted items stay here for 30 days."]
+        ? [t("trashIsEmpty"), t("deletedItemsStayHereFor")]
         : nav.view === "favorites"
-          ? ["No favorites yet", "Star an item to pin it here."]
+          ? [t("noFavoritesYet"), t("starAnItemToPin")]
           : nav.view === "shared"
             ? [
-                "Nothing shared with you",
-                "Items people share with you show up here.",
+                t("nothingSharedWithYou"),
+                t("itemsPeopleShareWithYou"),
               ]
             : companyId && collections.length === 0
               ? [
-                  "No items yet",
-                  "Items show up here after a collection is shared with you.",
+                  t("noItemsYet"),
+                  t("itemsShowUpHereAfter"),
                 ]
-              : ["Nothing here yet", "Use New item to add your first one."];
+              : [t("nothingHereYet"), t("useNewItemToAdd")];
 
   const canSelect =
     !isHealth && !isTrash && list.some((note) => isNoteOwner(note));
@@ -422,11 +422,11 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
   const canShareCollection =
     !isTrash && !isHealth && !!activeCollection?.isOwner;
   const shareCollectionButton = canShareCollection ? (
-    <Tooltip title="Share collection">
+    <Tooltip title={t("shareCollection")}>
       <Button
         size="small"
         type="primary"
-        aria-label="Share collection"
+        aria-label={t("shareCollection")}
         icon={<ShareAltOutlined />}
         onClick={() => {
           if (companyId && activeCollection) {
@@ -455,28 +455,28 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
     if (!activeCollection) return;
     const collection = activeCollection;
     Modal.confirm({
-      title: `Leave "${collection.name}"?`,
+      title: t("leave", { name: collection.name }),
       content:
-        "You stop seeing this collection and every item in it. The owner keeps it and can share it with you again.",
-      okText: "Leave collection",
+        t("youStopSeeingThisCollection"),
+      okText: t("leaveCollection"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherPost(`/api/collections/${collection.id}/leave`, {});
-          message.success(`You left "${collection.name}"`);
+          message.success(t("youLeft", { name: collection.name }));
           nav.go();
           refreshVault();
         } catch (error: any) {
-          message.error(error?.message || "Could not leave the collection");
+          message.error(error?.message || t("couldNotLeaveTheCollection"));
         }
       },
     });
   };
   const leaveCollectionButton = canLeaveCollection ? (
-    <Tooltip title="Leave collection">
+    <Tooltip title={t("leaveCollection")}>
       <Button
         size="small"
-        aria-label="Leave collection"
+        aria-label={t("leaveCollection")}
         icon={<LogoutOutlined />}
         onClick={leaveCollection}
       />
@@ -485,22 +485,22 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
 
   const selectionToolbar = isTrash ? (
     list.length > 0 && (
-      <Tooltip title="Empty Trash">
+      <Tooltip title={t("emptyTrash2")}>
         <Button
           size="small"
           danger
-          aria-label="Empty Trash"
+          aria-label={t("emptyTrash2")}
           icon={<DeleteOutlined />}
           onClick={handleEmptyTrash}
         />
       </Tooltip>
     )
   ) : canSelect ? (
-    <Tooltip title={selecting ? "Done selecting" : "Select items"}>
+    <Tooltip title={selecting ? t("doneSelecting") : t("selectItems")}>
       <Button
         size="small"
         type={selecting ? "primary" : "default"}
-        aria-label={selecting ? "Done selecting" : "Select items"}
+        aria-label={selecting ? t("doneSelecting") : t("selectItems")}
         aria-pressed={selecting}
         icon={selecting ? <CheckOutlined /> : <CheckSquareOutlined />}
         onClick={() => {
@@ -531,9 +531,9 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
 
   const healthBanner = isHealth && !healthIncluded ? (
     <div className="list-note health-locked">
-      <span>The password health report (weak, reused and old passwords) is part of Premium.</span>
+      <span>{t("thePasswordHealthReportWeak")}</span>
       <Button size="small" type="primary" onClick={() => navigate("/settings/billing")}>
-        See plans
+        {t("seePlans")}
       </Button>
     </div>
   ) : isHealth ? (
@@ -550,7 +550,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
     />
   ) : isTrash && list.length > 0 ? (
     <div className="list-note">
-      <InboxOutlined /> Items in Trash are deleted for good after 30 days.
+      <InboxOutlined />{" "}{t("itemsInTrashAreDeleted")}
     </div>
   ) : null;
 
@@ -581,16 +581,16 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
   const footer =
     selecting && checkedIds.length > 0 ? (
       <div className="bulk-bar">
-        <span className="bulk-count">{checkedIds.length} selected</span>
+        <span className="bulk-count">{t("selected", { total: checkedIds.length })}</span>
         <Select
           size="small"
-          placeholder="Move to…"
-          aria-label="Move to collection"
+          placeholder={t("moveTo")}
+          aria-label={t("moveToCollection")}
           popupMatchSelectWidth={false}
           value={bulkCollection}
           onChange={setBulkCollection}
           options={[
-            ...(companyId ? [] : [{ value: "none", label: "No collection" }]),
+            ...(companyId ? [] : [{ value: "none", label: t("noCollection") }]),
             ...editableCollections.map((collection) => ({
               value: String(collection.id),
               label: collection.name,
@@ -602,10 +602,10 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
           onClick={handleBulkMove}
           disabled={!bulkCollection}
         >
-          Move
+          {t("move")}
         </Button>
         <Button size="small" danger onClick={handleBulkTrash}>
-          Trash
+          {t("trash")}
         </Button>
       </div>
     ) : null;
@@ -629,7 +629,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
           onSaved={(note, options) => {
             nav.update({ new: null, item: String(note.id) });
             afterChange();
-            message.success(options?.copied ? "Copied to your personal vault" : `“${note.title}” created`);
+            message.success(options?.copied ? t("copiedToYourPersonalVault") : t("created", { title: note.title }));
           }}
         />
       );
@@ -638,8 +638,8 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
     if (!selected) {
       return (
         <div className="detail-empty">
-          <strong>Nothing selected</strong>
-          <span>Pick an item from the list to see its details.</span>
+          <strong>{t("nothingSelected")}</strong>
+          <span>{t("pickAnItemFromThe")}</span>
         </div>
       );
     }
@@ -660,7 +660,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
             setEditing(null);
             afterChange();
             message.success(
-              options?.copied ? "Copied to your personal vault" : fixed ? "Password changed" : "Changes saved"
+              options?.copied ? t("copiedToYourPersonalVault") : fixed ? t("passwordChanged") : t("changesSaved")
             );
           }}
         />
@@ -701,7 +701,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
         filter={
           <ListFilter
             value={nav.search}
-            placeholder="Filter by name, field or tag…"
+            placeholder={t("filterByNameFieldOr")}
             onChange={(search) => nav.update({ search, item: null })}
           />
         }
@@ -719,7 +719,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
           !nav.tag &&
           !nav.search ? (
             <Button icon={<KeyOutlined />} onClick={() => setImportOpen(true)}>
-              Import from Google or Chrome
+              {t("importFromGoogleOrChrome")}
             </Button>
           ) : undefined
         }
@@ -736,7 +736,7 @@ const NotesPage = ({ companyId }: { companyId?: number }) => {
         onClearTag={() => nav.update({ tag: null })}
       />
 
-      <section className="detail-pane" aria-label="Item details">
+      <section className="detail-pane" aria-label={t("itemDetails")}>
         {renderDetail()}
       </section>
 

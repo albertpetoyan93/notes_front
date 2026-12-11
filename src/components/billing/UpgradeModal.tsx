@@ -4,12 +4,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBillingStore } from "../../store/billingStore";
 import { useVaultStore } from "../../store/vaultStore";
+import i18n from "../../i18n";
 
-const PREMIUM = [
-  "Unlimited collections",
-  "Share with as many people as you like",
-  "Shares that end on a date",
-  "Password health: weak, reused and old passwords",
+const t = i18n.getFixedT(null, "billing");
+
+const premiumFeatures = () => [
+  t("unlimitedCollections"),
+  t("shareWithAsManyPeople"),
+  t("sharesThatEndOnADate"),
+  t("passwordHealthWeakReused"),
 ];
 
 // Opens when the server says a plan limit was reached (or a Premium feature is picked).
@@ -29,9 +32,9 @@ const UpgradeModal = () => {
       await startTrial("premium");
       closeUpgrade();
       refreshVault();
-      message.success("Premium is on for 14 days. No card needed.");
+      message.success(t("premiumIsOnFor14"));
     } catch (error: any) {
-      message.error(error?.message || "Could not start the trial");
+      message.error(error?.message || t("couldNotStartTheTrial"));
     } finally {
       setBusy(false);
     }
@@ -41,7 +44,7 @@ const UpgradeModal = () => {
     <Modal
       open={!!upgrade}
       onCancel={closeUpgrade}
-      title="Upgrade to Premium"
+      title={t("upgradeToPremium")}
       className="upgrade-modal"
       footer={[
         <Button
@@ -51,18 +54,18 @@ const UpgradeModal = () => {
             navigate("/settings/billing");
           }}
         >
-          See plans
+          {t("seePlans")}
         </Button>,
         canTrial ? (
           <Button key="trial" type="primary" loading={busy} onClick={trial}>
-            Try Premium free for 14 days
+            {t("tryPremiumFreeFor14")}
           </Button>
         ) : null,
       ]}
     >
       {upgrade?.message && <p className="upgrade-reason">{upgrade.message}</p>}
       <ul className="upgrade-list">
-        {PREMIUM.map((item) => (
+        {premiumFeatures().map((item) => (
           <li key={item}>
             <CheckOutlined /> {item}
           </li>
@@ -70,8 +73,8 @@ const UpgradeModal = () => {
       </ul>
       <p className="upgrade-note">
         {canTrial
-          ? "No card needed for the trial. Nothing you add is ever locked: after it ends, everything stays."
-          : "From $2.50 a month, billed yearly."}
+          ? t("noCardNeededForThe")
+          : t("from250AMonth")}
       </p>
     </Modal>
   );

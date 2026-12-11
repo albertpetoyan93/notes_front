@@ -6,8 +6,11 @@ import RightHeader from "../header/RightHeader";
 import useVaultNav from "../../hooks/useVaultNav";
 import { useVaultStore } from "../../store/vaultStore";
 import { CATEGORY_ORDER, categoryClass, categoryLabel } from "../../utils/noteCategory";
+import i18n from "../../i18n";
 
-const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+const t = i18n.getFixedT(null, "shell");
+
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K" /* i18n-ignore: key names */;
 
 const NewItemButton = ({ companyId }: { companyId: number | null }) => {
   const nav = useVaultNav();
@@ -18,13 +21,13 @@ const NewItemButton = ({ companyId }: { companyId: number | null }) => {
     !collections.some((item) => item.permission === "owner" || item.permission === "edit");
 
   const button = (
-    <Button type="primary" icon={<PlusOutlined />} disabled={blocked} aria-label="New item">
-      <span className="topbar-new-label">New item</span>
+    <Button type="primary" icon={<PlusOutlined />} disabled={blocked} aria-label={t("newItem")}>
+      <span className="topbar-new-label">{t("newItem")}</span>
     </Button>
   );
 
   if (blocked) {
-    return <Tooltip title="Ask an admin to share a collection you can edit">{button}</Tooltip>;
+    return <Tooltip title={t("askAnAdminToShare")}>{button}</Tooltip>;
   }
 
   return (
@@ -57,21 +60,21 @@ const TopBar = ({
   onSearch: () => void;
 }) => (
   <header className="topbar">
-    <button type="button" className="icon-btn phone-only" aria-label="Open navigation" onClick={onMenu}>
+    <button type="button" className="icon-btn phone-only" aria-label={t("openNavigation")} onClick={onMenu}>
       <MenuOutlined />
     </button>
-    <Link to="/notes" className="topbar-brand" aria-label="2keevo, personal vault">
+    <Link to="/notes" className="topbar-brand" aria-label={t("2keevoPersonalVault")}>
       <BrandLockup />
     </Link>
     <button
       type="button"
       className="topbar-search"
       onClick={onSearch}
-      aria-label="Search the vault"
+      aria-label={t("searchTheVault")}
       aria-keyshortcuts="Control+K Meta+K"
     >
       <SearchOutlined />
-      <span className="topbar-search-text">Search the vault or run a command…</span>
+      <span className="topbar-search-text">{t("searchTheVaultOrRun")}</span>
       <kbd>{shortcut}</kbd>
     </button>
     <div className="topbar-right">

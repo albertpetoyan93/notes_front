@@ -16,6 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import { CollectionItem, useNoteStore } from "../../store/noteStore";
 import { isPlanLimit, planAllows } from "../../store/billingStore";
 import { moveToCompanyText } from "../../utils/ownership";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 const { Text } = Typography;
 
@@ -34,20 +37,20 @@ export const confirmDeleteCollection = ({
   onDeleted: () => void;
 }) =>
   Modal.confirm({
-    title: `Delete "${collection.name}"?`,
+    title: t("delete2", { name: collection.name }),
     content: inCompany
-      ? "Everyone loses access through this collection. Company items in it must also be in another company collection; if one isn't, the collection isn't deleted."
-      : "Notes in this collection stay in your list, without a collection.",
-    okText: "Delete",
+      ? t("everyoneLosesAccessThroughThis")
+      : t("notesInThisCollectionStay"),
+    okText: t("delete"),
     okButtonProps: { danger: true },
     onOk: async () => {
       try {
         await useNoteStore.getState().deleteCollection(collection.id);
       } catch (error: any) {
-        message.error(error?.message || "Could not delete the collection");
+        message.error(error?.message || t("couldNotDeleteTheCollection"));
         return;
       }
-      message.success("Collection deleted");
+      message.success(t("collectionDeleted"));
       onDeleted();
     },
   });
@@ -143,16 +146,16 @@ const CollectionDialogs = ({
     try {
       if (mode === "create") {
         await createCollection(values.name);
-        message.success("Collection created");
+        message.success(t("collectionCreated"));
       } else if (collection) {
         await renameCollection(collection.id, values.name, companyId);
-        message.success("Collection renamed");
+        message.success(t("collectionRenamed"));
       }
       onChanged();
       onClose();
     } catch (error: any) {
       if (isPlanLimit(error)) return;
-      message.error(error?.message || "Could not save collection");
+      message.error(error?.message || t("couldNotSaveCollection"));
     } finally {
       setSubmitting(false);
     }
@@ -163,7 +166,7 @@ const CollectionDialogs = ({
     new Promise<boolean>((resolve) =>
       Modal.confirm({
         title: moveToCompanyText(name),
-        okText: "Move",
+        okText: t("move"),
         onOk: () => resolve(true),
         onCancel: () => resolve(false),
       })
@@ -177,12 +180,12 @@ const CollectionDialogs = ({
     try {
       const result = await addNotesToCollection(collection.id, values.noteIds);
       message.success(
-        result.added === 1 ? "Note added" : `Added ${result.added} notes`
+        result.added === 1 ? t("noteAdded") : t("addedNotes", { added: result.added })
       );
       onChanged();
       onClose();
     } catch (error: any) {
-      message.error(error?.message || "Could not add notes");
+      message.error(error?.message || t("couldNotAddNotes"));
     } finally {
       setSubmitting(false);
     }
@@ -200,7 +203,7 @@ const CollectionDialogs = ({
         values.expiresIn
       );
       if (result.shared?.length) {
-        message.success("Collection shared");
+        message.success(t("collectionShared"));
         onChanged();
         onClose();
         return;
@@ -214,7 +217,7 @@ const CollectionDialogs = ({
       message.error(
         failed?.map((item) => item.message).join("\n") ||
           error?.message ||
-          "Could not share collection"
+          t("couldNotShareCollection")
       );
     } finally {
       setSubmitting(false);
@@ -224,14 +227,14 @@ const CollectionDialogs = ({
   const handleRevoke = async (userId: number) => {
     if (!collection) return;
     await revokeCollectionShare(collection.id, userId);
-    message.success("Access revoked");
+    message.success(t("accessRevoked"));
     setShares(await getCollectionShares(collection.id));
   };
 
   return (
     <>
       <Modal
-        title={mode === "rename" ? "Rename collection" : "New collection"}
+        title={mode === "rename" ? t("renameCollection") : t("newCollection")}
         open={mode === "create" || mode === "rename"}
         onCancel={onClose}
         onOk={handleName}
@@ -241,16 +244,16 @@ const CollectionDialogs = ({
         <Form form={form} layout="vertical">
           <Form.Item
             name="name"
-            label="Name"
-            rules={[{ required: true, message: "Enter a name" }]}
+            label={t("name")}
+            rules={[{ required: true, message: t("enterAName") }]}
           >
-            <Input placeholder="Collection name" maxLength={100} />
+            <Input placeholder={t("collectionName")} maxLength={100} />
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title={`Add notes to "${collection?.name || ""}"`}
+        title={t("addNotesTo", { value: collection?.name || "" })}
         open={mode === "add"}
         onCancel={onClose}
         onOk={handleAdd}
@@ -260,13 +263,13 @@ const CollectionDialogs = ({
         <Form form={form} layout="vertical">
           <Form.Item
             name="noteIds"
-            label="Notes you own"
-            rules={[{ required: true, message: "Choose at least one note" }]}
+            label={t("notesYouOwn")}
+            rules={[{ required: true, message: t("chooseAtLeastOneNote") }]}
           >
             <Select
               mode="multiple"
               options={noteOptions}
-              placeholder="Choose existing notes"
+              placeholder={t("chooseExistingNotes")}
               optionFilterProp="label"
             />
           </Form.Item>
@@ -274,7 +277,7 @@ const CollectionDialogs = ({
       </Modal>
 
       <Modal
-        title={`Share "${collection?.name || ""}"`}
+        title={t("share", { value: collection?.name || "" })}
         open={mode === "share"}
         onCancel={onClose}
         footer={null}
@@ -288,8 +291,8 @@ const CollectionDialogs = ({
         >
           <Form.Item
             name="identifiers"
-            label="Users (email or username)"
-            rules={[{ required: true, type: "array", min: 1, message: "Add a user" }]}
+            label={t("usersEmailOrUsername")}
+            rules={[{ required: true, type: "array", min: 1, message: t("addAUser") }]}
           >
             <Select
               mode="multiple"
@@ -303,42 +306,42 @@ const CollectionDialogs = ({
                   <span style={{ fontSize: 12, opacity: 0.7 }}>{option.data.email}</span>
                 </div>
               )}
-              placeholder="Their full email or username"
+              placeholder={t("theirFullEmailOrUsername")}
               suffixIcon={<UserAddOutlined />}
               popupMatchSelectWidth={false}
               dropdownStyle={{ minWidth: 320 }}
             />
           </Form.Item>
-          <Form.Item name="permission" label="Permission">
+          <Form.Item name="permission" label={t("permission")}>
             <Select
               options={[
-                { value: "view", label: "View only" },
-                { value: "edit", label: "Can edit" },
+                { value: "view", label: t("viewOnly") },
+                { value: "edit", label: t("canEdit") },
               ]}
             />
           </Form.Item>
-          <Form.Item name="expiresIn" label="Access expires">
+          <Form.Item name="expiresIn" label={t("accessExpires")}>
             <Select
               options={[
-                { value: "never", label: "Never" },
+                { value: "never", label: t("never") },
                 ...["1", "7", "30"].map((days) => ({
                   value: days,
-                  label: `In ${days} ${days === "1" ? "day" : "days"}${planAllows("shareExpiry") ? "" : " (Premium)"}`,
+                  label: `${t("inDays", { count: Number(days) })}${planAllows("shareExpiry") ? "" : t("premiumOnly")}`,
                   disabled: !planAllows("shareExpiry"),
                 })),
               ]}
             />
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={submitting} block>
-            Share
+            {t("share2")}
           </Button>
         </Form>
         <Text strong style={{ display: "block", margin: "16px 0 8px" }}>
-          People with access ({shares.length})
+          {t("peopleWithAccess", { total: shares.length })}
         </Text>
         <List
           dataSource={shares}
-          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Not shared yet" /> }}
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("notSharedYet")} /> }}
           renderItem={(share) => (
             <List.Item
               actions={[
@@ -349,7 +352,7 @@ const CollectionDialogs = ({
                   icon={<DeleteOutlined />}
                   onClick={() => handleRevoke(share.sharedWithUserId)}
                 >
-                  Revoke
+                  {t("revoke")}
                 </Button>,
               ]}
             >

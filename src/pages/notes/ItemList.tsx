@@ -23,6 +23,10 @@ import {
 } from "../../utils/noteFields";
 import { categoryLabel } from "../../utils/noteCategory";
 import { isNoteOwner } from "./NoteActions";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "items");
 
 // Filters the open list. Typing waits a moment before it asks the server.
 export const ListFilter = ({
@@ -46,7 +50,7 @@ export const ListFilter = ({
       allowClear
       prefix={<FilterOutlined />}
       placeholder={placeholder}
-      aria-label="Filter this list"
+      aria-label={t("filterThisList")}
       value={text}
       onChange={(event) => {
         const next = event.target.value;
@@ -82,7 +86,7 @@ export const HealthSummary = ({
     <div className="health-summary">
       <div className="health-score">
         <span className="health-score-number display-font">{score}</span>
-        <span className="health-score-label">/ 100 vault health</span>
+        <span className="health-score-label">{t("100VaultHealth")}</span>
       </div>
       <div
         className="health-bar"
@@ -90,7 +94,7 @@ export const HealthSummary = ({
         aria-valuenow={score}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Vault health"
+        aria-label={t("vaultHealth")}
       >
         <span style={{ width: `${score}%` }} />
       </div>
@@ -112,12 +116,12 @@ export const HealthSummary = ({
         <div className="health-breach" aria-live="polite">
           <span className={`health-breach-text${breach.error ? " is-error" : ""}`}>
             {breach.running
-              ? `Checking for leaked passwords… ${breach.done} of ${breach.total}`
+              ? t("checkingForLeakedPasswordsOf", { done: breach.done, total: breach.total })
               : breach.error
                 ? breach.error
                 : breach.checkedAt
-                  ? `Leak check: ${dayjsExtra(breach.checkedAt).fromNow()}`
-                  : "Leak check has not run yet"}
+                  ? t("leakCheck", { value: dayjsExtra(breach.checkedAt).fromNow() })
+                  : t("leakCheckHasNotRun")}
           </span>
           <Button
             size="small"
@@ -126,7 +130,7 @@ export const HealthSummary = ({
             loading={breach.running}
             onClick={breach.checkNow}
           >
-            Check now
+            {t("checkNow")}
           </Button>
         </div>
       )}
@@ -167,15 +171,15 @@ const ItemRowContent = ({ note }: { note: Note }) => {
       </span>
       <span className="item-meta">
         {siteBreached ? (
-          <span className="badge is-site-breached">Site breached</span>
+          <span className="badge is-site-breached">{t("siteBreached")}</span>
         ) : (
           issues[0] && <span className={`badge is-${issues[0]}`}>{HEALTH_LABEL[issues[0]]}</span>
         )}
         {note.isShared && !note.collection?.companyId && (
-          <TeamOutlined aria-label={`Shared by ${note.sharedByName || "someone"}`} />
+          <TeamOutlined aria-label={t("sharedBy", { name: note.sharedByName || t("someone") })} />
         )}
-        {notePasskeys(note).length > 0 && <KeyOutlined aria-label="Has a passkey" />}
-        {note.isFavorite && <StarFilled className="favorite-on" aria-label="Favorite" />}
+        {notePasskeys(note).length > 0 && <KeyOutlined aria-label={t("hasAPasskey")} />}
+        {note.isFavorite && <StarFilled className="favorite-on" aria-label={t("favorite")} />}
       </span>
     </>
   );
@@ -221,21 +225,21 @@ const ItemList = ({
         <div className="list-title-row">
           <h1 className="display-font">{title}</h1>
           <span className="list-count">
-            {notes.length} {notes.length === 1 ? "item" : "items"}
+            {plural(notes.length, "item")}
           </span>
           <div className="list-toolbar">{toolbar}</div>
         </div>
         {filter}
         {activeTag && (
           <button type="button" className="chip is-accent filter-chip" onClick={onClearTag}>
-            #{activeTag} <CloseOutlined aria-label="Clear tag" />
+            #{activeTag} <CloseOutlined aria-label={t("clearTag")} />
           </button>
         )}
       </div>
       {banner}
       <div className="list-rows" ref={listRef} onKeyDown={onKeyDown}>
         {loading && notes.length === 0 ? (
-          <div aria-busy="true" aria-label="Loading items">
+          <div aria-busy="true" aria-label={t("loadingItems")}>
             {Array.from({ length: 7 }, (_, index) => (
               <div key={index} className="item-row is-skeleton">
                 <Skeleton.Avatar active shape="square" size={36} />
@@ -259,7 +263,7 @@ const ItemList = ({
                 <label
                   key={note.id}
                   className={`item-row${checked ? " is-checked" : ""}${owner ? "" : " is-disabled"}`}
-                  title={owner ? undefined : "Only the owner can move or delete this item"}
+                  title={owner ? undefined : t("onlyTheOwnerCanMove")}
                 >
                   <Checkbox
                     checked={checked}

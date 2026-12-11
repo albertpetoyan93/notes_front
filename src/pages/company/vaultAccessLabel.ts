@@ -1,3 +1,8 @@
+
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "company");
+
 /** A company vault row as the Collections tab gets it (ADR-002: permission null = no access). */
 export interface VaultRow {
   id: number;
@@ -14,7 +19,7 @@ export interface VaultRow {
  * and whether nobody does.
  */
 export const vaultAccessLabel = (row: VaultRow) => ({
-  title: !row.nameLocked && row.name ? row.name : `Vault #${row.id}`,
+  title: !row.nameLocked && row.name ? row.name : t("vault2", { id: row.id }),
   tag: (!row.permission ? "no-access" : row.permission === "view" ? "view" : "edit") as "no-access" | "view" | "edit",
   manager: !!row.manages,
   noManager: !!row.noManager,

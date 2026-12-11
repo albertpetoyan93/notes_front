@@ -15,6 +15,12 @@ import dayjsExtra from "../../utils/dayjs";
 import { isSecretField } from "../../utils/secretField";
 import { passphraseMatches, proofFor, unsealSecret, type SecretPayload } from "../../utils/secretLink";
 import "./SecretLinkPage.scss";
+import { openErrorState } from "./openErrorState";
+import i18n from "../../i18n";
+import { fieldLabel } from "../../i18n/fieldLabel";
+import LanguageSwitch from "../../components/LanguageSwitch";
+
+const t = i18n.getFixedT(null, "secrets");
 
 interface Meta {
   expiresAt: string;
@@ -60,7 +66,7 @@ const SecretLinkPage = () => {
         meta.passphrase?.check &&
         !(await passphraseMatches(fragment, passphrase, meta.passphrase.salt, meta.passphrase.check))
       ) {
-        setError("That passphrase isn't right. The link still works; try again.");
+        setError(t("thatPassphraseIsntRightThe"));
         setPhase("ready");
         return;
       }
@@ -73,8 +79,8 @@ const SecretLinkPage = () => {
       try {
         sealed = await fetcherPost(`/api/secrets/${encodeURIComponent(id)}/open`, proof ? { proof } : {});
       } catch (openError: any) {
-        if (openError?.message?.includes("passphrase isn't right")) {
-          setError(openError.message);
+        if (openErrorState(openError) === "wrong_passphrase") {
+          setError(t("wrongPassphrase", { count: (openError as { triesLeft?: number }).triesLeft ?? 1 }));
           setPhase("ready");
           return;
         }
@@ -92,12 +98,12 @@ const SecretLinkPage = () => {
       setViewsLeft(sealed.viewsLeft);
       setPhase("open");
     } catch (openError: any) {
-      if (openError?.message?.includes("no longer works") || openError?.message?.includes("destroyed")) {
-        setError(openError.message.includes("destroyed") ? openError.message : "");
+      const state = openErrorState(openError);
+      if (state === "gone" || state === "destroyed") {
+        setError(state === "destroyed" ? t("destroyed") : "");
         setPhase("gone");
-      }
-      else {
-        setError("This link is damaged and can't be opened. Ask the sender for a new one.");
+      } else {
+        setError(t("thisLinkIsDamagedAnd"));
         setPhase("ready");
       }
     }
@@ -130,12 +136,12 @@ const SecretLinkPage = () => {
         <span className="secret-icon is-gone" aria-hidden="true">
           <WarningOutlined />
         </span>
-        <h1 className="display-font">This link no longer works</h1>
+        <h1 className="display-font">{t("thisLinkNoLongerWorks")}</h1>
         <p className="secret-text">
           {phase === "broken"
-            ? "The link is incomplete. Ask the sender to send you the whole link."
+            ? t("theLinkIsIncompleteAsk")
             : error ||
-              "It was already opened, it expired, or the sender cancelled it. Ask the sender for a new link if you still need it."}
+              t("itWasAlreadyOpenedIt")}
         </p>
       </>
     );
@@ -145,7 +151,7 @@ const SecretLinkPage = () => {
         <span className="secret-icon" aria-hidden="true">
           <LockOutlined />
         </span>
-        <h1 className="display-font">{secret.title || "Your secret"}</h1>
+        <h1 className="display-font">{secret.title || t("yourSecret")}</h1>
         {secret.fields.length > 0 && (
           <dl className="secret-fields">
             {secret.fields.map((field, index) => {
@@ -154,25 +160,25 @@ const SecretLinkPage = () => {
               const key = `field-${index}`;
               return (
                 <div key={key}>
-                  <dt>{field.label}</dt>
+                  <dt>{fieldLabel(field.label)}</dt>
                   <dd className={sensitive ? "mono" : undefined}>
                     <span className="secret-value">{hidden ? "••••••••••" : field.value}</span>
                     {sensitive && (
-                      <Tooltip title={hidden ? "Show" : "Hide"}>
+                      <Tooltip title={hidden ? t("show") : t("hide")}>
                         <Button
                           type="text"
                           size="small"
-                          aria-label={hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+                          aria-label={hidden ? t("show2", { label: fieldLabel(field.label) }) : t("hide2", { label: fieldLabel(field.label) })}
                           icon={hidden ? <EyeOutlined /> : <EyeInvisibleOutlined />}
                           onClick={() => toggle(index)}
                         />
                       </Tooltip>
                     )}
-                    <Tooltip title={copied === key ? "Copied" : `Copy ${field.label}`}>
+                    <Tooltip title={copied === key ? t("copied") : t("copy", { label: fieldLabel(field.label) })}>
                       <Button
                         type="text"
                         size="small"
-                        aria-label={`Copy ${field.label}`}
+                        aria-label={t("copy", { label: fieldLabel(field.label) })}
                         icon={copied === key ? <CheckOutlined /> : <CopyOutlined />}
                         onClick={() => copy(field.value, key)}
                       />
@@ -187,14 +193,14 @@ const SecretLinkPage = () => {
           <div className="secret-note">
             <pre>{secret.text}</pre>
             <Button size="small" icon={copied === "text" ? <CheckOutlined /> : <CopyOutlined />} onClick={() => copy(secret.text!, "text")}>
-              {copied === "text" ? "Copied" : "Copy text"}
+              {copied === "text" ? t("copied") : t("copyText")}
             </Button>
           </div>
         )}
         <p className="secret-warning">
           {viewsLeft > 0
-            ? `This link can be opened ${viewsLeft} more ${viewsLeft === 1 ? "time" : "times"}. Save what you need now.`
-            : "This link is now used up. Save what you need before you close this page: it can't be opened again."}
+            ? t("moreViews", { count: viewsLeft })
+            : t("thisLinkIsNowUsed")}
         </p>
       </>
     );
@@ -204,18 +210,17 @@ const SecretLinkPage = () => {
         <span className="secret-icon" aria-hidden="true">
           <LockOutlined />
         </span>
-        <h1 className="display-font">Someone sent you a secret</h1>
+        <h1 className="display-font">{t("someoneSentYouASecret")}</h1>
         <p className="secret-text">
-          It was shared with 2keevo and is encrypted: only this link can open it.
+          {t("itWasSharedWith2keevo")}
           {meta.viewsLeft === 1
-            ? " It can be opened once."
-            : ` It can be opened ${meta.viewsLeft} more times.`}{" "}
-          It expires {dayjsExtra(meta.expiresAt).fromNow()}.
+            ? t("itCanBeOpenedOnce")
+            : t("itCanBeOpenedMore", { viewsLeft: meta.viewsLeft })}{" "}{t("itExpires", { value: dayjsExtra(meta.expiresAt).fromNow() })}
         </p>
         <form className="secret-form" onSubmit={reveal}>
           {meta.passphrase && (
             <>
-              <label htmlFor="secret-passphrase">Passphrase</label>
+              <label htmlFor="secret-passphrase">{t("passphrase")}</label>
               <Input.Password
                 id="secret-passphrase"
                 size="large"
@@ -224,7 +229,7 @@ const SecretLinkPage = () => {
                 status={error ? "error" : undefined}
                 onChange={(event) => setPassphrase(event.target.value)}
               />
-              <span className="secret-hint">The sender gave you this separately.</span>
+              <span className="secret-hint">{t("theSenderGaveYouThis")}</span>
             </>
           )}
           {error && (
@@ -240,13 +245,13 @@ const SecretLinkPage = () => {
             loading={phase === "opening"}
             disabled={!!meta.passphrase && !passphrase}
           >
-            Reveal the secret
+            {t("revealTheSecret")}
           </Button>
         </form>
         <p className="secret-hint">
           {meta.viewsLeft === 1
-            ? "After you reveal it, the link stops working."
-            : "Revealing it uses one of the views."}
+            ? t("afterYouRevealItThe")
+            : t("revealingItUsesOneOf")}
         </p>
       </>
     );
@@ -261,9 +266,10 @@ const SecretLinkPage = () => {
         {body}
       </main>
       <p className="secret-footer">
-        2keevo encrypts these links in the browser. The key is only in the link, so 2keevo
-        itself can't read the secret.
+        {t("2keevoEncryptsTheseLinksIn")}
       </p>
+      {/* Not once revealed: switching redraws the page and the secret is gone for good. */}
+      {phase !== "open" && <LanguageSwitch />}
     </div>
   );
 };

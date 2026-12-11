@@ -13,6 +13,11 @@ import { currentEmergencyKey, runEmergencyTasks } from "../../utils/emergencyKey
 import "../company/CompanyPage.scss";
 import "../settings/SecurityPage.scss";
 import "./EmergencyPage.scss";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+import { days } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "emergency");
 
 type Status = "invited" | "accepted" | "confirmed" | "requested" | "granted";
 
@@ -50,23 +55,42 @@ interface Summary {
   trustedBy: TrustedBy[];
 }
 
-const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
 const date = (value: string | null) => (value ? dayjsExtra(value).format("D MMM YYYY, HH:mm") : "");
 
 const CONTACT_STATUS: Record<Status, { text: string; color?: string }> = {
-  invited: { text: "Invited" },
-  accepted: { text: "Needs your confirmation", color: "gold" },
-  confirmed: { text: "Ready", color: "green" },
-  requested: { text: "Asked for access", color: "red" },
-  granted: { text: "Has access", color: "red" },
+  invited: { get text() {
+    return t("invited");
+  } },
+  accepted: { get text() {
+    return t("needsYourConfirmation");
+  }, color: "gold" },
+  confirmed: { get text() {
+    return t("ready");
+  }, color: "green" },
+  requested: { get text() {
+    return t("askedForAccess");
+  }, color: "red" },
+  granted: { get text() {
+    return t("hasAccess");
+  }, color: "red" },
 };
 
 const TRUST_STATUS: Record<Status, { text: string; color?: string }> = {
-  invited: { text: "Invitation", color: "purple" },
-  accepted: { text: "Waiting for confirmation" },
-  confirmed: { text: "Ready", color: "green" },
-  requested: { text: "Waiting", color: "gold" },
-  granted: { text: "Access", color: "green" },
+  invited: { get text() {
+    return t("invitation");
+  }, color: "purple" },
+  accepted: { get text() {
+    return t("waitingForConfirmation");
+  } },
+  confirmed: { get text() {
+    return t("ready");
+  }, color: "green" },
+  requested: { get text() {
+    return t("waiting");
+  }, color: "gold" },
+  granted: { get text() {
+    return t("access");
+  }, color: "green" },
 };
 
 /** The owner checks the contact's key fingerprint, then their browser seals the emergency key to it. */
@@ -83,7 +107,7 @@ const ConfirmModal = ({ contact, onClose, onDone }: { contact: Contact | null; o
   const confirm = async () => {
     if (!contact?.publicKey) return;
     if (!keys) {
-      message.error("Your vault is locked. Unlock it and try again.");
+      message.error(t("yourVaultIsLockedUnlock"));
       return;
     }
     setBusy(true);
@@ -91,17 +115,17 @@ const ConfirmModal = ({ contact, onClose, onDone }: { contact: Contact | null; o
       // The emergency key opens only personal items: made (or brought up to date) first.
       await runEmergencyTasks();
       const current = await currentEmergencyKey();
-      if (!current) throw new Error("Could not prepare emergency access. Try again in a moment.");
+      if (!current) throw new Error(t("couldNotPrepareEmergencyAccess"));
       const me = useAuthStore.getState().me;
-      if (!me?.id) throw new Error("Sign in again and try again.");
+      if (!me?.id) throw new Error(t("signInAgainAndTry"));
       const sealedEmergencyKey = await sealEmergencyKeyFor(contact.publicKey, contact.id, current.version, current.key);
       // The key just checked by fingerprint: new emergency keys are only ever sealed to it.
       const pinnedKey = await pinContactKey(keys.userKey, me.id, contact.id, contact.publicKey);
       await fetcherPost(`/api/emergency/${contact.id}/confirm`, { sealedEmergencyKey, keyVersion: current.version, pinnedKey });
-      message.success(`${contact.name || contact.email} is now your emergency contact.`);
+      message.success(t("isNowYourEmergencyContact", { value: contact.name || contact.email }));
       onDone();
     } catch (error: any) {
-      message.error(error?.message || "Could not confirm the contact");
+      message.error(error?.message || t("couldNotConfirmTheContact"));
     } finally {
       setBusy(false);
     }
@@ -110,8 +134,8 @@ const ConfirmModal = ({ contact, onClose, onDone }: { contact: Contact | null; o
   return (
     <Modal
       open={!!contact}
-      title="Confirm your emergency contact"
-      okText="Confirm"
+      title={t("confirmYourEmergencyContact")}
+      okText={t("confirm")}
       onOk={confirm}
       confirmLoading={busy}
       onCancel={onClose}
@@ -121,18 +145,15 @@ const ConfirmModal = ({ contact, onClose, onDone }: { contact: Contact | null; o
         <div className="emergency-confirm">
           <p>
             {contact.needsReconfirm
-              ? `Emergency access now uses a key that opens only your personal items, never company vaults or items others shared with you. ${contact.name || contact.email} still has the older kind of key until you confirm them again.`
-              : `${contact.name || contact.email} accepted. They'll get a key that opens only your personal items, never company vaults or items others shared with you.`}{" "}
-            Before giving it to them, check it's really
-            their key: ask them to read the fingerprint in their <strong>Security</strong> settings (End-to-end
-            encryption), by phone or in person.
+              ? t("emergencyAccessNowUsesA", { value: contact.name || contact.email })
+              : t("acceptedTheyllGetAKey", { value: contact.name || contact.email })}{" "}<Trans t={t} i18nKey="beforeGivingItToThem" components={{ strong: <strong /> }} />
           </p>
           <div className="emergency-print">
-            <span>Their fingerprint</span>
+            <span>{t("theirFingerprint")}</span>
             <strong className="mono">{print || "…"}</strong>
           </div>
           <p className="security-section-note">
-            If it doesn't match, cancel and remove them. Someone may be pretending to be them.
+            {t("ifItDoesntMatchCancel")}
           </p>
         </div>
       )}
@@ -154,7 +175,7 @@ const EmergencyPage = () => {
     try {
       setData(await fetcherGet("/api/emergency"));
     } catch (error: any) {
-      message.error(error?.message || "Could not load emergency access");
+      message.error(error?.message || t("couldNotLoadEmergencyAccess"));
     }
   }, []);
 
@@ -171,7 +192,7 @@ const EmergencyPage = () => {
       return true;
     } catch (error: any) {
       // Plan limits open the upgrade prompt on their own.
-      if (error?.code !== "plan_limit") message.error(error?.message || "Something went wrong");
+      if (error?.code !== "plan_limit") message.error(error?.message || t("somethingWentWrong"));
       return false;
     } finally {
       setBusy(null);
@@ -181,7 +202,7 @@ const EmergencyPage = () => {
   const invite = async () => {
     if (!data?.included) {
       openUpgrade({
-        message: "Emergency access is part of Premium and Family. Upgrade to add a trusted contact.",
+        message: t("emergencyAccessIsPartOf"),
         feature: "emergencyAccess",
         plan: "premium",
       });
@@ -190,52 +211,52 @@ const EmergencyPage = () => {
     const ok = await act(
       "invite",
       () => fetcherPost("/api/emergency", { email: email.trim(), waitDays }),
-      "Invitation sent. They need to accept, then you confirm them here."
+      t("invitationSentTheyNeedTo")
     );
     if (ok) setEmail("");
   };
 
   const refuse = (contact: Contact) =>
     Modal.confirm({
-      title: contact.status === "granted" ? "End their access?" : "Refuse the request?",
+      title: contact.status === "granted" ? t("endTheirAccess") : t("refuseTheRequest"),
       content:
         contact.status === "granted"
-          ? "They can't open your vault any more, and nothing you add later opens with the key they had. What they already saw can't be unseen. To make them your emergency contact again, confirm them again."
-          : "They won't get access. They stay your contact and can ask again.",
-      okText: contact.status === "granted" ? "End access" : "Refuse",
+          ? t("theyCantOpenYourVault")
+          : t("theyWontGetAccessThey"),
+      okText: contact.status === "granted" ? t("endAccess") : t("refuse"),
       okButtonProps: { danger: true },
-      onOk: () => act(`refuse-${contact.id}`, () => fetcherPost(`/api/emergency/${contact.id}/refuse`, {}), "Done. They were told."),
+      onOk: () => act(`refuse-${contact.id}`, () => fetcherPost(`/api/emergency/${contact.id}/refuse`, {}), t("doneTheyWereTold")),
     });
 
   const approve = (contact: Contact) =>
     Modal.confirm({
-      title: "Give access now?",
-      content: `${contact.name || contact.email} can read your personal vault straight away, without waiting.`,
-      okText: "Give access",
-      onOk: () => act(`approve-${contact.id}`, () => fetcherPost(`/api/emergency/${contact.id}/approve`, {}), "Access given."),
+      title: t("giveAccessNow"),
+      content: t("canReadYourPersonalVault", { value: contact.name || contact.email }),
+      okText: t("giveAccess"),
+      onOk: () => act(`approve-${contact.id}`, () => fetcherPost(`/api/emergency/${contact.id}/approve`, {}), t("accessGiven")),
     });
 
   const remove = (contact: Contact) =>
     Modal.confirm({
-      title: `Remove ${contact.name || contact.email}?`,
-      content: "Their copy of your key is deleted, and any access ends at once.",
-      okText: "Remove",
+      title: t("remove", { value: contact.name || contact.email }),
+      content: t("theirCopyOfYourKey"),
+      okText: t("remove2"),
       okButtonProps: { danger: true },
-      onOk: () => act(`remove-${contact.id}`, () => fetcherDelete(`/api/emergency/${contact.id}`), "Contact removed."),
+      onOk: () => act(`remove-${contact.id}`, () => fetcherDelete(`/api/emergency/${contact.id}`), t("contactRemoved")),
     });
 
   const request = (row: TrustedBy) =>
     Modal.confirm({
-      title: `Ask for access to ${row.name}'s vault?`,
-      content: `${row.name} is told by email. If they don't refuse within ${days(row.waitDays)}, you can read their personal vault.`,
-      okText: "Ask for access",
-      onOk: () => act(`request-${row.id}`, () => fetcherPost(`/api/emergency/${row.id}/request`, {}), "Request sent."),
+      title: t("askForAccessToS", { name: row.name }),
+      content: t("isToldByEmailIf", { name: row.name, value: days(row.waitDays) }),
+      okText: t("askForAccess"),
+      onOk: () => act(`request-${row.id}`, () => fetcherPost(`/api/emergency/${row.id}/request`, {}), t("requestSent")),
     });
 
   const leave = (row: TrustedBy) =>
     Modal.confirm({
-      title: row.status === "invited" ? "Decline the invitation?" : `Stop being ${row.name}'s emergency contact?`,
-      okText: row.status === "invited" ? "Decline" : "Stop",
+      title: row.status === "invited" ? t("declineTheInvitation") : t("stopBeingSEmergencyContact", { name: row.name }),
+      okText: row.status === "invited" ? t("decline") : t("stop"),
       okButtonProps: { danger: true },
       onOk: () => act(`leave-${row.id}`, () => fetcherPost(`/api/emergency/${row.id}/leave`, {})),
     });
@@ -255,30 +276,30 @@ const EmergencyPage = () => {
   const contactLine = (contact: Contact) => {
     switch (contact.status) {
       case "invited":
-        return "Waiting for them to accept.";
+        return t("waitingForThemToAccept");
       case "accepted":
-        return contact.publicKey ? "Accepted. Check their fingerprint and confirm." : "Accepted. Waiting for them to turn on end-to-end encryption.";
+        return contact.publicKey ? t("acceptedCheckFingerprint") : t("acceptedWaitingForEncryption");
       case "confirmed":
-        return `Can ask for access. You have ${days(contact.waitDays)} to refuse.`;
+        return t("canAskForAccessYou", { value: days(contact.waitDays) });
       case "requested":
-        return `Asked on ${date(contact.requestedAt)}. Gets access on ${date(contact.grantsAt)} unless you refuse.`;
+        return t("askedOnGetsAccessOn", { value: date(contact.requestedAt), value2: date(contact.grantsAt) });
       case "granted":
-        return `Can read your personal vault since ${date(contact.grantedAt)}.`;
+        return t("canReadYourPersonalVault2", { value: date(contact.grantedAt) });
     }
   };
 
   const trustLine = (row: TrustedBy) => {
     switch (row.status) {
       case "invited":
-        return `Wants you as their emergency contact. Waiting time: ${days(row.waitDays)}.`;
+        return t("wantsYouAsTheirEmergency", { value: days(row.waitDays) });
       case "accepted":
-        return `Waiting for ${row.name} to confirm you.`;
+        return t("waitingForToConfirmYou", { name: row.name });
       case "confirmed":
-        return `You can ask for access. ${row.name} has ${days(row.waitDays)} to refuse.`;
+        return t("youCanAskForAccess", { name: row.name, value: days(row.waitDays) });
       case "requested":
-        return `You asked on ${date(row.requestedAt)}. Access on ${date(row.grantsAt)} unless ${row.name} refuses.`;
+        return t("youAskedOnAccessOn", { value: date(row.requestedAt), value2: date(row.grantsAt), name: row.name });
       case "granted":
-        return `You can read ${row.name}'s personal vault (read-only).`;
+        return t("youCanReadSPersonal", { name: row.name });
     }
   };
 
@@ -286,10 +307,9 @@ const EmergencyPage = () => {
     <div className="manage-page security-page emergency-page">
       <div className="manage-head">
         <div>
-          <h1>Emergency access</h1>
+          <h1>{t("emergencyAccess")}</h1>
           <p>
-            Let someone you trust reach your vault if something happens to you. They ask for access; if you
-            don't refuse within the waiting time, they can read your personal vault. They can't change it.
+            {t("letSomeoneYouTrustReach")}
           </p>
         </div>
       </div>
@@ -299,22 +319,19 @@ const EmergencyPage = () => {
           className="emergency-alert"
           type="warning"
           showIcon
-          message="Turn on end-to-end encryption first"
+          message={t("turnOnEndToEnd")}
           description={
             <>
-              Emergency access hands a contact a key to your vault, sealed so only they can open it. Turn it on in{" "}
-              <Link to="/settings/security">Security</Link>.
+              <Trans t={t} i18nKey="emergencyAccessHandsAContact" components={{ link: <Link to="/settings/security" /> }} />
             </>
           }
         />
       )}
 
       <section className="security-section">
-        <h2>Your trusted contacts</h2>
+        <h2>{t("yourTrustedContacts")}</h2>
         <p className="security-section-note">
-          Up to {data.maxContacts} people with a 2keevo account. They get your personal items and collections, not
-          company collections or items others shared with you. If 2keevo's servers were taken over, an attacker who
-          also controlled your contact's account could skip the waiting time, so choose people you trust.
+          {t("upToPeopleWithA", { maxContacts: data.maxContacts })}
         </p>
 
         {data.contacts.length > 0 && (
@@ -328,7 +345,7 @@ const EmergencyPage = () => {
                   <strong>
                     {contact.name || contact.email}{" "}
                     <Tag color={CONTACT_STATUS[contact.status].color}>{CONTACT_STATUS[contact.status].text}</Tag>
-                    {contact.needsReconfirm && <Tag color="gold">Confirm again</Tag>}
+                    {contact.needsReconfirm && <Tag color="gold">{t("confirmAgain")}</Tag>}
                   </strong>
                   {contact.name && <span>{contact.email}</span>}
                   <span>{contactLine(contact)}</span>
@@ -336,17 +353,17 @@ const EmergencyPage = () => {
                 <div className="manage-actions">
                   {(contact.status === "accepted" || contact.needsReconfirm) && contact.publicKey && (
                     <Button type="primary" icon={<CheckOutlined />} onClick={() => setConfirming(contact)}>
-                      {contact.needsReconfirm ? "Confirm again" : "Confirm"}
+                      {contact.needsReconfirm ? t("confirmAgain") : t("confirm")}
                     </Button>
                   )}
                   {(contact.status === "confirmed" || contact.status === "invited" || contact.status === "accepted") && (
                     <Select
-                      aria-label="Waiting time"
+                      aria-label={t("waitingTime")}
                       value={contact.waitDays}
                       options={waitOptions}
                       disabled={busy === `wait-${contact.id}`}
                       onChange={(value) =>
-                        act(`wait-${contact.id}`, () => fetcherPut(`/api/emergency/${contact.id}`, { waitDays: value }), "Waiting time changed.")
+                        act(`wait-${contact.id}`, () => fetcherPut(`/api/emergency/${contact.id}`, { waitDays: value }), t("waitingTimeChanged"))
                       }
                       popupMatchSelectWidth={false}
                     />
@@ -354,20 +371,20 @@ const EmergencyPage = () => {
                   {contact.status === "requested" && (
                     <>
                       <Button danger type="primary" loading={busy === `refuse-${contact.id}`} onClick={() => refuse(contact)}>
-                        Refuse
+                        {t("refuse")}
                       </Button>
                       <Button loading={busy === `approve-${contact.id}`} onClick={() => approve(contact)}>
-                        Give access now
+                        {t("giveAccessNow2")}
                       </Button>
                     </>
                   )}
                   {contact.status === "granted" && (
                     <Button danger loading={busy === `refuse-${contact.id}`} onClick={() => refuse(contact)}>
-                      End access
+                      {t("endAccess")}
                     </Button>
                   )}
                   <Button type="text" danger loading={busy === `remove-${contact.id}`} onClick={() => remove(contact)}>
-                    Remove
+                    {t("remove2")}
                   </Button>
                 </div>
               </li>
@@ -379,17 +396,17 @@ const EmergencyPage = () => {
           <div className="emergency-add">
             <Input
               type="email"
-              placeholder="Their email"
+              placeholder={t("theirEmail")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               onPressEnter={invite}
               disabled={!data.e2e}
             />
             <Select
-              aria-label="Waiting time"
+              aria-label={t("waitingTime")}
               value={waitDays}
               onChange={setWaitDays}
-              options={waitOptions.map((option) => ({ ...option, label: `Wait ${option.label}` }))}
+              options={waitOptions.map((option) => ({ ...option, label: t("wait", { label: option.label }) }))}
               disabled={!data.e2e}
               popupMatchSelectWidth={false}
             />
@@ -400,24 +417,24 @@ const EmergencyPage = () => {
               disabled={!data.e2e || (data.included && !email.trim())}
               onClick={invite}
             >
-              Add contact
+              {t("addContact")}
             </Button>
           </div>
         )}
         {!data.included && (
           <p className="security-section-note emergency-plan-note">
-            Part of Premium and Family.{" "}
+            {t("partOfPremiumAndFamily")}{" "}
             <Button type="link" size="small" className="emergency-inline-link" onClick={() => navigate("/settings/billing")}>
-              See plans
+              {t("seePlans")}
             </Button>
           </p>
         )}
       </section>
 
       <section className="security-section">
-        <h2>People who trust you</h2>
+        <h2>{t("peopleWhoTrustYou")}</h2>
         {data.trustedBy.length === 0 ? (
-          <p className="security-section-note">Nobody has named you as their emergency contact.</p>
+          <p className="security-section-note">{t("nobodyHasNamedYouAs")}</p>
         ) : (
           <ul className="manage-list emergency-list">
             {data.trustedBy.map((row) => (
@@ -439,24 +456,24 @@ const EmergencyPage = () => {
                       loading={busy === `accept-${row.id}`}
                       disabled={!data.e2e}
                       onClick={() =>
-                        act(`accept-${row.id}`, () => fetcherPost(`/api/emergency/${row.id}/accept`, {}), `Accepted. ${row.name} confirms you next.`)
+                        act(`accept-${row.id}`, () => fetcherPost(`/api/emergency/${row.id}/accept`, {}), t("acceptedConfirmsNext", { name: row.name }))
                       }
                     >
-                      Accept
+                      {t("accept")}
                     </Button>
                   )}
                   {row.status === "confirmed" && (
                     <Button loading={busy === `request-${row.id}`} onClick={() => request(row)}>
-                      Ask for access
+                      {t("askForAccess")}
                     </Button>
                   )}
                   {row.status === "granted" && (
                     <Button type="primary" onClick={() => navigate(`/emergency/${row.id}`)}>
-                      Open vault
+                      {t("openVault")}
                     </Button>
                   )}
                   <Button type="text" danger loading={busy === `leave-${row.id}`} onClick={() => leave(row)}>
-                    {row.status === "invited" ? "Decline" : "Leave"}
+                    {row.status === "invited" ? t("decline") : t("leave")}
                   </Button>
                 </div>
               </li>

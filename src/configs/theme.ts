@@ -1,3 +1,8 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "shell");
+
 /**
  * Theme configuration.
  *
@@ -12,7 +17,9 @@
 export const colorVariants = {
   purple: {
     name: "2keevo Indigo",
-    description: "Matches the 2keevo website",
+    get description() {
+    return t("matchesThe2keevoWebsite");
+  },
     light: {
       primary: "#5b4fc4",
       secondary_1: "#7d6fe0",

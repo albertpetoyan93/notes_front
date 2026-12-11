@@ -1,3 +1,8 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "company");
+
 // Who owns an item (company-owned work items). Mirrors the server's rules in
 // notes_back/src/services/workItems.ts so the editor can warn before saving.
 
@@ -10,19 +15,32 @@ export type OwnershipChange =
   | "blocked_two_companies"
   | "blocked_mixed";
 
-// The server's wording, shown as it is.
+// What the server says, in English; matched to know which refusal it was.
+const CODES = ["blocked_leave_company", "blocked_two_companies", "blocked_mixed"] as const;
+
+/** The same refusals in the app's language. */
 export const OWNERSHIP_MESSAGES = {
-  blocked_leave_company: "A company item stays in the company. Copy it to your personal vault instead.",
-  blocked_two_companies: "An item can belong to only one company.",
-  blocked_mixed: "A company item can only be in that company's collections.",
-} as const;
+  get blocked_leave_company() {
+    return t("companyItemStays");
+  },
+  get blocked_two_companies() {
+    return t("anItemCanBelongTo");
+  },
+  get blocked_mixed() {
+    return t("companyItemOnlyThere");
+  },
+};
 
 /** Is this server error one of the ownership refusals (so "Copy to my personal vault" helps)? */
-export const ownershipMessage = (text: unknown) =>
-  Object.values(OWNERSHIP_MESSAGES).find((message) => message === text) || null;
+export const ownershipMessage = (error: unknown) => {
+  const e = error as { code?: string; response?: { data?: { code?: string } } } | null | undefined;
+  const code = e?.response?.data?.code ?? e?.code;
+  const change = CODES.find((key) => key === code);
+  return change ? OWNERSHIP_MESSAGES[change] : null;
+};
 
 export const moveToCompanyText = (company: string) =>
-  `Move to ${company}? It will belong to ${company}: its admins' rules for access, recovery and retention apply, and you won't be able to move it back (you can copy it).`;
+  t("moveToItWillBelong", { company });
 
 /** What choosing these collections does to an item that now belongs to `currentCompanyId` (null = personal). */
 export const ownershipChange = (currentCompanyId: number | null, next: Target[]): OwnershipChange => {

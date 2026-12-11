@@ -14,14 +14,18 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { NoteShare, useNoteStore } from "../../store/noteStore";
 import { isPlanLimit, planAllows } from "../../store/billingStore";
+import i18n from "../../i18n";
+import { formatDate } from "../../i18n/format";
+
+const t = i18n.getFixedT(null, "items");
 
 const { Text } = Typography;
 
 function expiryLabel(expiresAt?: string | null) {
-  if (!expiresAt) return "No expiry";
+  if (!expiresAt) return t("noExpiry");
   const date = new Date(expiresAt);
-  if (date.getTime() <= Date.now()) return "Expired";
-  return `Expires ${date.toLocaleDateString()}`;
+  if (date.getTime() <= Date.now()) return t("expired");
+  return t("expires", { value: formatDate(date) });
 }
 
 function expiryColor(expiresAt?: string | null) {
@@ -78,7 +82,7 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
       const data = await getNoteShares(note.id);
       setShares(data);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || "Failed to load shares");
+      message.error(error?.response?.data?.message || t("failedToLoadShares"));
     } finally {
       setLoading(false);
     }
@@ -105,8 +109,8 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
       if (result.shared?.length) {
         message.success(
           result.shared.length === 1
-            ? "Note shared successfully"
-            : `Shared with ${result.shared.length} users`
+            ? t("noteSharedSuccessfully")
+            : t("sharedWithUsers", { total: result.shared.length })
         );
       }
 
@@ -152,7 +156,7 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
           ),
         });
       } else {
-        message.error(apiError?.message || "Failed to share note");
+        message.error(apiError?.message || t("failedToShareNote"));
       }
     } finally {
       setSubmitting(false);
@@ -162,16 +166,16 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
   const handleRevoke = async (userId: number) => {
     try {
       await revokeShare(note.id, userId);
-      message.success("Access revoked");
+      message.success(t("accessRevoked"));
       await loadShares();
     } catch (error: any) {
-      message.error(error?.response?.data?.message || "Failed to revoke share");
+      message.error(error?.response?.data?.message || t("failedToRevokeShare"));
     }
   };
 
   return (
     <Modal
-      title={`Share "${note?.title || "Note"}"`}
+      title={t("share", { value: note?.title || t("noteWord") })}
       open={visible}
       onCancel={onClose}
       footer={null}
@@ -185,19 +189,19 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
       >
         <Form.Item
           name="identifiers"
-          label="Users (email or username)"
+          label={t("usersEmailOrUsername")}
           rules={[
             {
               required: true,
               type: "array",
               min: 1,
-              message: "Add at least one email or username",
+              message: t("addAtLeastOneEmail"),
             },
           ]}
           extra={
             note?.collection?.companyId
-              ? "Only people in this company. Type at least 2 characters, then pick a user."
-              : "Type their full email or username, then pick them"
+              ? t("onlyPeopleInThisCompany")
+              : t("typeTheirFullEmailOr")
           }
         >
           <Select
@@ -216,26 +220,26 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
             )}
             popupMatchSelectWidth={false}
             dropdownStyle={{ minWidth: 320 }}
-            placeholder="Search by email or username"
+            placeholder={t("searchByEmailOrUsername")}
             suffixIcon={<UserAddOutlined />}
             notFoundContent={null}
           />
         </Form.Item>
-        <Form.Item name="permission" label="Permission">
+        <Form.Item name="permission" label={t("permission")}>
           <Select
             options={[
-              { value: "view", label: "View only" },
-              { value: "edit", label: "Can edit" },
+              { value: "view", label: t("viewOnly") },
+              { value: "edit", label: t("canEdit") },
             ]}
           />
         </Form.Item>
-        <Form.Item name="expiresIn" label="Access expires">
+        <Form.Item name="expiresIn" label={t("accessExpires")}>
           <Select
             options={[
-              { value: "never", label: "Never" },
+              { value: "never", label: t("never") },
               ...["1", "7", "30"].map((days) => ({
                 value: days,
-                label: `In ${days} ${days === "1" ? "day" : "days"}${planAllows("shareExpiry") ? "" : " (Premium)"}`,
+                label: `${t("inDays", { count: Number(days) })}${planAllows("shareExpiry") ? "" : t("premiumOnly")}`,
                 disabled: !planAllows("shareExpiry"),
               })),
             ]}
@@ -243,13 +247,13 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
         </Form.Item>
         <Form.Item>
           <Button type="primary" htmlType="submit" loading={submitting} block>
-            Share
+            {t("share2")}
           </Button>
         </Form.Item>
       </Form>
 
       <Text strong style={{ display: "block", marginBottom: 8 }}>
-        People with access ({shares.length})
+        {t("peopleWithAccess", { total: shares.length })}
       </Text>
       <List
         loading={loading}
@@ -257,7 +261,7 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
           emptyText: (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="Not shared with anyone yet"
+              description={t("notSharedWithAnyoneYet")}
             />
           ),
         }}
@@ -272,7 +276,7 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
                 icon={<DeleteOutlined />}
                 onClick={() => handleRevoke(share.sharedWithUserId)}
               >
-                Revoke
+                {t("revoke")}
               </Button>,
             ]}
           >
@@ -280,7 +284,7 @@ const ShareModal = ({ visible, note, onClose }: ShareModalProps) => {
               title={
                 share.sharedWith?.fullName ||
                 share.sharedWith?.username ||
-                `User #${share.sharedWithUserId}`
+                t("user", { sharedWithUserId: share.sharedWithUserId })
               }
               description={
                 <Space wrap>

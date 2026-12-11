@@ -1,10 +1,15 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
+
 export const CARD_BRANDS = [
-  "Visa",
-  "Mastercard",
-  "Discover",
+  "Visa", // i18n-ignore: a brand
+  "Mastercard", // i18n-ignore: a brand
+  "Discover", // i18n-ignore: a brand
   "ArCa",
   "MIR",
-  "American Express",
+  "American Express", // i18n-ignore: a brand
 ] as const;
 
 export const CARD_CURRENCIES = [
@@ -72,7 +77,7 @@ export function formatExpiry(value: string, previous = "") {
 }
 
 export function cardNumberPlaceholder(brand = "") {
-  if (!String(brand).trim()) return "Card number";
+  if (!String(brand).trim()) return t("cardNumber");
   return isAmexBrand(brand) ? "1234 567890 12345" : "1234 5678 9012 3456";
 }
 

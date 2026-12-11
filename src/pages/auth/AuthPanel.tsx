@@ -3,6 +3,7 @@ import { Alert, Button, Form, Input } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { BrandLockup } from "../../components/header/LeftHeader";
+import LanguageSwitch from "../../components/LanguageSwitch";
 import { useTheme } from "../../contexts/ThemeContext";
 import useAuth from "../../hooks/useAuth";
 import { useAuthStore } from "../../store/authStore";
@@ -14,10 +15,14 @@ import {
 import { loginNotice } from "../../utils/signOut";
 import TwoFactorStep from "./TwoFactorStep";
 import "./AuthPanel.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 type AuthMode = "login" | "register";
 
-export const AuthFrame = ({ children }: { children: ReactNode }) => {
+/** `languageSwitch` is off where a switch would lose something shown only once: it redraws the page. */
+export const AuthFrame = ({ children, languageSwitch = true }: { children: ReactNode; languageSwitch?: boolean }) => {
   const { mode: themeMode, handleThemeChange } = useTheme();
   const nextMode = themeMode === "light" ? "dark" : "light";
 
@@ -27,12 +32,13 @@ export const AuthFrame = ({ children }: { children: ReactNode }) => {
         type="button"
         className="auth-theme"
         aria-label={
-          nextMode === "dark" ? "Switch to dark mode" : "Switch to light mode"
+          nextMode === "dark" ? t("switchToDarkMode") : t("switchToLightMode")
         }
         onClick={() => handleThemeChange(nextMode)}
       >
         {themeMode === "light" ? <MoonOutlined /> : <SunOutlined />}
       </button>
+      {languageSwitch && <LanguageSwitch className="auth-language" />}
       <BrandLockup large />
       <div className="auth-card">{children}</div>
     </div>
@@ -103,10 +109,10 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
             to={{ pathname: "/auth/login", search: location.search }}
             end
           >
-            Sign In
+            {t("signIn")}
           </NavLink>
           <NavLink to={{ pathname: "/auth/register", search: location.search }}>
-            Create Account
+            {t("createAccount")}
           </NavLink>
         </div>
 
@@ -122,16 +128,16 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
           >
             <Form.Item
               name="email"
-              label="Email address"
+              label={t("emailAddress")}
               normalize={(value: string) => value?.trim()}
               rules={[
-                { required: true, message: "Please enter your email" },
-                { type: "email", message: "Please enter a valid email" },
+                { required: true, message: t("pleaseEnterYourEmail") },
+                { type: "email", message: t("pleaseEnterAValidEmail") },
               ]}
             >
               {/* Phones would capitalise the first letter or add a space. */}
               <Input
-                placeholder="Email address"
+                placeholder={t("emailAddress")}
                 autoComplete="username webauthn"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -144,16 +150,16 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
                 className="forgot-link"
                 to={{ pathname: "/auth/forgot", search: location.search }}
               >
-                Forgot?
+                {t("forgot")}
               </NavLink>
               <Form.Item
                 name="password"
-                label="Password"
+                label={t("password")}
                 rules={[
-                  { required: true, message: "Please enter your password" },
+                  { required: true, message: t("pleaseEnterYourPassword") },
                 ]}
               >
-                <Input.Password placeholder="Password" />
+                <Input.Password placeholder={t("password")} />
               </Form.Item>
             </div>
             <Button
@@ -163,12 +169,12 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
               loading={loading}
               block
             >
-              Sign In
+              {t("signIn")}
             </Button>
             {passkeysSupported() && (
               <>
                 <div className="auth-or" aria-hidden="true">
-                  <span>or</span>
+                  <span>{t("or")}</span>
                 </div>
                 <Button
                   className="auth-passkey"
@@ -177,16 +183,16 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
                   onClick={onPasskey}
                   block
                 >
-                  Sign in with a passkey
+                  {t("signInWithAPasskey")}
                 </Button>
               </>
             )}
             <p className="auth-switch">
-              Don't have an account?{" "}
+              {t("dontHaveAnAccount")}{" "}
               <NavLink
                 to={{ pathname: "/auth/register", search: location.search }}
               >
-                Register here
+                {t("registerHere")}
               </NavLink>
             </p>
           </Form>
@@ -201,15 +207,15 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
             {/* Short sign-up: the server makes the username from the email (Dec 2026). */}
             <Form.Item
               name="email"
-              label="Email"
+              label={t("email")}
               normalize={(value: string) => value?.trim()}
               rules={[
-                { required: true, message: "Please enter your email" },
-                { type: "email", message: "Please enter a valid email" },
+                { required: true, message: t("pleaseEnterYourEmail") },
+                { type: "email", message: t("pleaseEnterAValidEmail") },
               ]}
             >
               <Input
-                placeholder="Email address"
+                placeholder={t("emailAddress")}
                 autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -219,32 +225,32 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
             </Form.Item>
             <Form.Item
               name="password"
-              label="Master password"
-              extra="It encrypts your vault on this device. 2keevo never sees it and can't reset it; you'll get a recovery key."
+              label={t("masterPassword")}
+              extra={t("itEncryptsYourVaultOn")}
               rules={[
-                { required: true, message: "Please choose a master password" },
-                { min: 12, message: "Use at least 12 characters" },
+                { required: true, message: t("pleaseChooseAMasterPassword") },
+                { min: 12, message: t("useAtLeast12Characters") },
               ]}
             >
-              <Input.Password placeholder="At least 12 characters" />
+              <Input.Password placeholder={t("atLeast12Characters")} />
             </Form.Item>
             <Form.Item
               name="confirmPassword"
-              label="Confirm Password"
+              label={t("confirmPassword")}
               dependencies={["password"]}
               rules={[
-                { required: true, message: "Please confirm your password" },
+                { required: true, message: t("pleaseConfirmYourPassword") },
                 ({ getFieldValue }) => ({
                   validator(_, value) {
                     if (!value || getFieldValue("password") === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error("Passwords do not match"));
+                    return Promise.reject(new Error(t("passwordsDoNotMatch")));
                   },
                 }),
               ]}
             >
-              <Input.Password placeholder="Confirm Password" />
+              <Input.Password placeholder={t("confirmPassword")} />
             </Form.Item>
             <Button
               className="auth-submit"
@@ -253,14 +259,14 @@ const AuthPanel = ({ mode }: { mode: AuthMode }) => {
               loading={loading}
               block
             >
-              Create Account
+              {t("createAccount")}
             </Button>
             <p className="auth-switch">
-              Already have an account?{" "}
+              {t("alreadyHaveAnAccount")}{" "}
               <NavLink
                 to={{ pathname: "/auth/login", search: location.search }}
               >
-                Sign in here
+                {t("signInHere")}
               </NavLink>
             </p>
           </Form>

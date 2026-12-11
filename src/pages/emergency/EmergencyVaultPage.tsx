@@ -13,6 +13,10 @@ import { isSecretField } from "../../utils/secretField";
 import "../company/CompanyPage.scss";
 import "../settings/SecurityPage.scss";
 import "./EmergencyPage.scss";
+import i18n from "../../i18n";
+import { fieldLabel } from "../../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "emergency");
 
 const ItemView = ({ item }: { item: Item }) => {
   const clipboard = useFieldClipboard();
@@ -33,27 +37,27 @@ const ItemView = ({ item }: { item: Item }) => {
             const shown = displayValue(field, fields);
             return (
               <div key={key} className="emergency-field">
-                <dt>{field.label}</dt>
+                <dt>{fieldLabel(field.label)}</dt>
                 <dd>
                   <span className={secret ? "mono" : undefined}>
                     {secret && !clipboard.isVisible(key) ? maskValue(field, shown) : shown}
                   </span>
                   {secret && (
-                    <Tooltip title={clipboard.isVisible(key) ? "Hide" : "Show"}>
+                    <Tooltip title={clipboard.isVisible(key) ? t("hide") : t("show")}>
                       <Button
                         type="text"
                         size="small"
-                        aria-label={clipboard.isVisible(key) ? "Hide" : "Show"}
+                        aria-label={clipboard.isVisible(key) ? t("hide") : t("show")}
                         icon={clipboard.isVisible(key) ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                         onClick={() => clipboard.toggleVisible(key)}
                       />
                     </Tooltip>
                   )}
-                  <Tooltip title="Copy">
+                  <Tooltip title={t("copy")}>
                     <Button
                       type="text"
                       size="small"
-                      aria-label={`Copy ${field.label}`}
+                      aria-label={t("copy2", { label: fieldLabel(field.label) })}
                       icon={<CopyOutlined />}
                       onClick={() => clipboard.copy(field.value, key, field.label, secret)}
                     />
@@ -95,7 +99,7 @@ const EmergencyVaultPage = () => {
     setVault(null);
     setError("");
     if (!keys) {
-      setError("Your vault is locked, or end-to-end encryption is off. Unlock it to open this vault.");
+      setError(t("yourVaultIsLockedOr"));
       return;
     }
     (async () => {
@@ -108,7 +112,7 @@ const EmergencyVaultPage = () => {
         setWaiting(data.scheme === "emergency-key" ? data.waiting : 0);
         setVault(opened);
       } catch (err: any) {
-        if (!cancelled) setError(err?.message || "This vault can't be opened.");
+        if (!cancelled) setError(err?.message || t("thisVaultCantBeOpened"));
       }
     })();
     return () => {
@@ -136,14 +140,14 @@ const EmergencyVaultPage = () => {
   return (
     <div className="manage-page security-page emergency-page emergency-vault">
       <Button type="link" className="emergency-back" icon={<ArrowLeftOutlined />} onClick={() => navigate("/emergency")}>
-        Emergency access
+        {t("emergencyAccess")}
       </Button>
       <div className="manage-head">
         <div>
-          <h1>{owner ? `${owner.name}'s vault` : "Vault"}</h1>
+          <h1>{owner ? t("sVault", { name: owner.name }) : t("vault")}</h1>
           <p>
-            <LockOutlined /> Read-only, with emergency access{grantedAt ? ` since ${dayjsExtra(grantedAt).format("D MMM YYYY")}` : ""}.
-            {owner ? ` ${owner.name} can see what you open in their activity.` : ""}
+            <LockOutlined /> {grantedAt ? t("readOnlySince", { date: dayjsExtra(grantedAt).format("D MMM YYYY") }) : t("readOnly")}
+            {owner ? t("canSeeWhatYouOpen", { name: owner.name }) : ""}
           </p>
         </div>
       </div>
@@ -163,24 +167,24 @@ const EmergencyVaultPage = () => {
             <Input
               allowClear
               prefix={<SearchOutlined />}
-              placeholder="Search"
+              placeholder={t("search")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
             <Select
-              aria-label="Collection"
+              aria-label={t("collection")}
               value={collection}
               onChange={setCollection}
               popupMatchSelectWidth={false}
               options={[
-                { value: "all" as const, label: `All items (${vault.items.length})` },
+                { value: "all" as const, label: t("allItems", { total: vault.items.length }) },
                 ...[...vault.names.entries()].map(([value, label]) => ({ value, label })),
               ]}
             />
           </div>
           {visible.length === 0 ? (
             <div className="manage-card">
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No items." />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noItems")} />
             </div>
           ) : (
             <div className="emergency-browser">
@@ -206,12 +210,12 @@ const EmergencyVaultPage = () => {
               <div className="emergency-detail">
                 {current ? (
                   current.failed ? (
-                    <Alert type="warning" showIcon message="This item can't be opened." />
+                    <Alert type="warning" showIcon message={t("thisItemCantBeOpened")} />
                   ) : (
                     <ItemView key={current.key} item={current} />
                   )
                 ) : (
-                  <p className="security-section-note">Choose an item to see it.</p>
+                  <p className="security-section-note">{t("chooseAnItemToSee")}</p>
                 )}
               </div>
             </div>

@@ -5,6 +5,7 @@
 // API (NoteService.ts).
 const RECOVERY_LABEL = /^((2fa|mfa|two[- ]?factor) )?(recovery|backup)( codes?| keys?)?$/i;
 
+// i18n-ignore: a stored field name, matched by RECOVERY_LABEL here and in the API
 export const RECOVERY_FIELD_LABEL = "Recovery codes";
 
 export const isRecoveryLabel = (label?: string) =>

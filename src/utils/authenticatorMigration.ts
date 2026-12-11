@@ -1,3 +1,8 @@
+
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
+
 // Google Authenticator's "Transfer accounts" QR codes:
 // otpauth-migration://offline?data=<base64 of a protobuf MigrationPayload>.
 // A reader for just this one message, so no protobuf library is needed.
@@ -44,18 +49,21 @@ class Reader {
     let result = 0;
     let shift = 0;
     for (;;) {
+      // i18n-ignore: internal, replaced by a readable message
       if (this.at >= this.bytes.length) throw new Error("cut short");
       const byte = this.bytes[this.at++];
       // Numbers here (lengths, enums, counters) stay well inside 2^53.
       result += (byte & 0x7f) * 2 ** shift;
       if (!(byte & 0x80)) return result;
       shift += 7;
+      // i18n-ignore: internal, replaced by a readable message
       if (shift > 63) throw new Error("bad number");
     }
   }
 
   chunk() {
     const length = this.varint();
+    // i18n-ignore: internal, replaced by a readable message
     if (this.at + length > this.bytes.length) throw new Error("cut short");
     const value = this.bytes.subarray(this.at, this.at + length);
     this.at += length;
@@ -67,6 +75,7 @@ class Reader {
     else if (wireType === 1) this.at += 8;
     else if (wireType === 2) this.chunk();
     else if (wireType === 5) this.at += 4;
+    // i18n-ignore: internal, replaced by a readable message
     else throw new Error("unknown field type");
   }
 }
@@ -120,12 +129,13 @@ const readAccount = (bytes: Uint8Array): MigratedAccount => {
   name = name.trim();
 
   let problem = "";
-  if (type === 1) problem = "Counter-based codes (HOTP) are not supported";
-  else if (algorithm === 4) problem = "MD5 codes are not supported";
-  else if (secret.length < 10) problem = "The key is missing or too short";
+  if (type === 1) problem = t("hotpNotSupported");
+  else if (algorithm === 4) problem = t("md5NotSupported");
+  else if (secret.length < 10) problem = t("theKeyIsMissingOr");
 
   let uri = "";
   if (!problem) {
+    // i18n-ignore: a fallback label inside the otpauth link
     const label = issuer ? `${issuer}:${name}` : name || "Account";
     const params = new URLSearchParams({ secret: base32(secret) });
     if (issuer) params.set("issuer", issuer);
@@ -140,14 +150,14 @@ const readAccount = (bytes: Uint8Array): MigratedAccount => {
 export const parseMigrationLink = (link: string): MigrationBatch => {
   const match = link.trim().match(/[?&]data=([^&#]+)/i);
   if (!isMigrationLink(link) || !match) {
-    throw new Error("That is not a Google Authenticator transfer code.");
+    throw new Error(t("thatIsNotAGoogle"));
   }
   let bytes: Uint8Array;
   try {
     const base64 = decodeURIComponent(match[1]).replace(/-/g, "+").replace(/_/g, "/").replace(/ /g, "+");
     bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   } catch {
-    throw new Error("That transfer code is damaged. Try another screenshot.");
+    throw new Error(t("thatTransferCodeIsDamaged"));
   }
 
   try {
@@ -165,6 +175,6 @@ export const parseMigrationLink = (link: string): MigrationBatch => {
     }
     return batch;
   } catch {
-    throw new Error("That transfer code is damaged. Try another screenshot.");
+    throw new Error(t("thatTransferCodeIsDamaged"));
   }
 };

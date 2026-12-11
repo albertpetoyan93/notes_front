@@ -23,6 +23,9 @@ import { runKeyTasks } from "../utils/vaultItems";
 import { runRecoveryTasks } from "../utils/companyRecovery";
 import { runEmergencyTasks } from "../utils/emergencyKey";
 import { MasterPasswordModal } from "../pages/settings/EncryptionSection";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 // How often an open vault checks for key work (grant, replace) in the background.
 // Owners and admins of a company do most of it (people who just joined wait for
@@ -125,7 +128,7 @@ const ProtectedLayout: React.FC = () => {
       } catch (error: any) {
         console.error("Could not finish key work:", error?.message || error);
       }
-      if (granted) message.success(granted === 1 ? "1 person can now open shared items" : `${granted} people can now open shared items`);
+      if (granted) message.success(t("canNowOpen", { count: granted }));
       // Vault recovery: custodians' key work, and recovery copies of the vault keys this person holds.
       await runRecoveryTasks().catch((error) => console.error("Could not finish recovery work:", error?.message || error));
       // Emergency access: copies of new personal items for trusted contacts.
@@ -156,7 +159,7 @@ const ProtectedLayout: React.FC = () => {
       runKeyTasks()
         .then((granted) => {
           if (!granted) return;
-          message.success(granted === 1 ? "1 person can now open shared items" : `${granted} people can now open shared items`);
+          message.success(t("canNowOpen", { count: granted }));
           refreshVault();
         })
         .catch(() => undefined)
@@ -220,14 +223,14 @@ const ProtectedLayout: React.FC = () => {
         onSearch={() => setPaletteOpen(true)}
       />
       <div className="app-body">
-        <aside className={navOpen ? "sidebar is-open" : "sidebar"} aria-label="Vault navigation">
+        <aside className={navOpen ? "sidebar is-open" : "sidebar"} aria-label={t("vaultNavigation")}>
           <VaultSidebar companyId={companyId} />
         </aside>
         {navOpen && (
           <button
             type="button"
             className="sidebar-scrim"
-            aria-label="Close navigation"
+            aria-label={t("closeNavigation")}
             onClick={() => setNavOpen(false)}
           />
         )}

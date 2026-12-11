@@ -2,6 +2,9 @@ import { AlertOutlined } from "@ant-design/icons";
 import { App, Switch } from "antd";
 import { useEffect, useState } from "react";
 import { fetcherGet, fetcherPut } from "../../configs/axios";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "settings");
 
 // Breach alerts, phase 3 (docs/features/breach-alerts.md): the opt-in weekly breach email.
 const BreachEmailSection = () => {
@@ -20,9 +23,9 @@ const BreachEmailSection = () => {
     try {
       await fetcherPut("/api/breach-digest", { enabled: next });
       setEnabled(next);
-      message.success(next ? "You'll get an email when big websites are breached" : "Breach emails turned off");
+      message.success(next ? t("youllGetAnEmailWhen") : t("breachEmailsTurnedOff"));
     } catch {
-      message.error("Could not save. Try again.");
+      message.error(t("couldNotSaveTryAgain"));
     } finally {
       setSaving(false);
     }
@@ -30,10 +33,9 @@ const BreachEmailSection = () => {
 
   return (
     <section className="security-section">
-      <h2>Breach alerts</h2>
+      <h2>{t("breachAlerts")}</h2>
       <p className="security-section-note">
-        Your vault always warns you when a website you have a login on reports a breach. It checks on this device, so we
-        don&apos;t know which sites you use.
+        {t("yourVaultAlwaysWarnsYou")}
       </p>
       <div className="manage-list">
         <div className="manage-row">
@@ -41,10 +43,9 @@ const BreachEmailSection = () => {
             <AlertOutlined />
           </span>
           <div className="manage-main">
-            <strong>Email me about big breaches</strong>
+            <strong>{t("emailMeAboutBigBreaches")}</strong>
             <span>
-              At most once a week, only when big websites (over a million accounts) report a breach. Everyone gets the
-              same list; open 2keevo to see if one concerns you. Needs a confirmed email address.
+              {t("atMostOnceAWeek")}
             </span>
           </div>
           <div className="manage-actions">
@@ -52,7 +53,7 @@ const BreachEmailSection = () => {
               checked={!!enabled}
               loading={enabled === null || saving}
               onChange={change}
-              aria-label="Email me about big breaches"
+              aria-label={t("emailMeAboutBigBreaches")}
             />
           </div>
         </div>

@@ -1,5 +1,8 @@
 import { groupCode } from "../../utils/totp";
 import "./TotpCode.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 const RADIUS = 9;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -26,8 +29,8 @@ const TotpCode = ({
       <span
         className="totp-ring"
         role="timer"
-        aria-label={`${seconds} seconds left`}
-        title={`${seconds} seconds left`}
+        aria-label={t("secondsLeft", { seconds })}
+        title={t("secondsLeft", { seconds })}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle className="totp-ring-track" cx="12" cy="12" r={RADIUS} />

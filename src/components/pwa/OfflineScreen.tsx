@@ -2,6 +2,9 @@ import { DisconnectOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { BrandLockup } from "../header/LeftHeader";
 import "../lock/LockScreen.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 // Opening the app with no connection: say so, instead of asking to sign in.
 const OfflineScreen = ({ onRetry }: { onRetry: () => void }) => (
@@ -13,13 +16,12 @@ const OfflineScreen = ({ onRetry }: { onRetry: () => void }) => (
       <span className="lock-icon" aria-hidden="true">
         <DisconnectOutlined />
       </span>
-      <h1 className="display-font">You're offline</h1>
+      <h1 className="display-font">{t("youreOffline")}</h1>
       <p className="lock-note">
-        2keevo keeps your vault on its servers, not on this device, so it needs a connection.
-        It opens by itself when you're back online.
+        {t("2keevoKeepsYourVaultOn")}
       </p>
       <Button type="primary" size="large" block onClick={onRetry}>
-        Try again
+        {t("tryAgain")}
       </Button>
     </div>
   </div>

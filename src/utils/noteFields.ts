@@ -3,6 +3,9 @@ import { cardBrandFromFields, cardFieldKind, formatCardField } from "./cardField
 import { isURL } from "./isUrl";
 import { categoryKey, categoryLabel } from "./noteCategory";
 import { isSecretField } from "./secretField";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 export interface NoteField {
   label: string;
@@ -111,25 +114,48 @@ export type HealthKind = "breached" | "weak" | "reused" | "stale";
 export const HEALTH_KINDS: HealthKind[] = ["breached", "weak", "reused", "stale"];
 
 export const HEALTH_LABEL: Record<HealthKind, string> = {
-  breached: "Leaked",
-  weak: "Weak",
-  reused: "Reused",
-  stale: "Old",
+  get breached() {
+    return t("healthLeaked");
+  },
+  get weak() {
+    return t("healthWeak");
+  },
+  get reused() {
+    return t("healthReused");
+  },
+  get stale() {
+    return t("healthOld");
+  },
 };
 
 export const HEALTH_TITLE: Record<HealthKind, string> = {
-  breached: "Leaked password",
-  weak: "Weak password",
-  reused: "Reused password",
-  stale: "Password not changed in over 6 months",
+  get breached() {
+    return t("leakedPassword");
+  },
+  get weak() {
+    return t("weakPassword");
+  },
+  get reused() {
+    return t("reusedPassword");
+  },
+  get stale() {
+    return t("passwordNotChangedInOver");
+  },
 };
 
 export const HEALTH_HELP: Record<HealthKind, string> = {
-  breached:
-    "This password appears in known data leaks, so attackers try it. Change it on the site and here.",
-  weak: "It is short or uses too few kinds of characters.",
-  reused: "Another login in your vault uses the same password.",
-  stale: "Changing passwords now and then limits the damage of an old leak.",
+  get breached() {
+    return t("thisPasswordAppearsInKnown");
+  },
+  get weak() {
+    return t("itIsShortOrUses");
+  },
+  get reused() {
+    return t("anotherLoginInYourVault");
+  },
+  get stale() {
+    return t("changingPasswordsNowAndThen");
+  },
 };
 
 export const healthIssues = (note: Pick<Note, "passwordHealth">): HealthKind[] => {

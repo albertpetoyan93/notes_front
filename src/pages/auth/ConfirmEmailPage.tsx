@@ -5,6 +5,10 @@ import { fetcherPost } from "../../configs/axios";
 import { confirmedSignedInAccount } from "../../components/shell/confirmEmailRule";
 import { useAuthStore } from "../../store/authStore";
 import { AuthFrame } from "./AuthPanel";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 // The link from the confirmation email (F15): /auth/confirm-email?token=...
 const ConfirmEmailPage = () => {
@@ -17,7 +21,7 @@ const ConfirmEmailPage = () => {
     if (sent.current) return; // single-use link: don't post twice (StrictMode)
     sent.current = true;
     if (!token) {
-      setState({ error: "This link isn't complete. Open the link from the email again." });
+      setState({ error: t("thisLinkIsntCompleteOpen") });
       return;
     }
     fetcherPost("/api/auth/email/confirm", { token })
@@ -27,25 +31,25 @@ const ConfirmEmailPage = () => {
         if (confirmedSignedInAccount(me, result.email)) useAuthStore.getState().setStore({ me: { ...me, emailVerified: true } });
       })
       .catch((error: any) =>
-        setState({ error: `${error?.message || "This link is invalid or has expired."} Sign in to send a new one.` })
+        setState({ error: `${error?.message || t("thisLinkIsInvalidOr")} ${t("signInToSendANewOne")}` })
       );
   }, [token]);
 
   // Outside PublicLayout (which sends signed-in people to the vault), so it brings its own frame.
   return (
     <div className="auth-layout">
-    <AuthFrame>
-      <h1 className="auth-title">Confirm your email</h1>
+    <AuthFrame languageSwitch={false}>
+      <h1 className="auth-title">{t("confirmYourEmail")}</h1>
       {!state && <Spin />}
       {state?.email && (
         <p className="auth-note">
-          <strong>{state.email}</strong> is confirmed. Invites and items shared to it now reach you.
+          <Trans t={t} i18nKey="isConfirmedInvitesAndItems" values={{ email: state.email }} components={{ strong: <strong /> }} />
         </p>
       )}
       {state?.error && <p className="auth-note">{state.error}</p>}
       {state && (
         <p className="auth-switch">
-          <NavLink to="/">Open your vault</NavLink>
+          <NavLink to="/">{t("openYourVault")}</NavLink>
         </p>
       )}
     </AuthFrame>

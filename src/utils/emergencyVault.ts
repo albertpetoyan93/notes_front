@@ -9,6 +9,9 @@ import {
 } from "../crypto/emergency";
 import { openCollectionKey, openCollectionName, openItemData, openItemKey } from "../crypto/items";
 import type { NoteField } from "./noteFields";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "emergency");
 
 export interface RawItem {
   e2e?: boolean;
@@ -87,13 +90,13 @@ const openItems = async (raws: RawItem[], keyOf: (raw: RawItem) => Promise<Uint8
         const payload = await openItemData(key, String(raw.e2eId), String(raw.encData));
         return {
           ...base,
-          title: payload.title || "Untitled",
+          title: payload.title || t("untitled"),
           content: payload.content as Item["content"],
           tags: payload.tags || [],
           failed: false,
         };
       } catch {
-        return { ...base, title: "Item can't be opened", content: "", tags: [], failed: true };
+        return { ...base, title: t("itemCantBeOpened"), content: "", tags: [], failed: true };
       }
     })
   );
@@ -135,7 +138,7 @@ const openWithUserKey = async (id: number, data: LegacyVaultResponse, mine: MyKe
   for (const collection of data.collections) {
     try {
       if (!collection.encName) {
-        names.set(collection.id, collection.name || "Collection");
+        names.set(collection.id, collection.name || t("collection"));
       } else if (collection.nameKey === "user") {
         names.set(collection.id, await openCollectionName(userKey, collection.id, "user", collection.encName));
       } else if (ownerKeys && collection.collectionKey && collection.keyVersion && collection.nameKey) {
@@ -165,7 +168,5 @@ export const openEmergencyVault = (id: number, data: VaultResponse, mine: MyKeys
 /** Items the owner's browser hasn't copied yet. */
 export const waitingNotice = (waiting: number, owner: string) => {
   if (!waiting) return null;
-  return waiting === 1
-    ? `1 item isn't ready yet: it's added the next time ${owner} opens 2keevo.`
-    : `${waiting} items aren't ready yet: they're added the next time ${owner} opens 2keevo.`;
+  return t("itemsNotReady", { count: waiting, owner });
 };

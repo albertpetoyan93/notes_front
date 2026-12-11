@@ -34,6 +34,9 @@ import { CATEGORY_ORDER, categoryClass, categoryKey, categoryPlural } from "../.
 import { healthIssues } from "../../utils/noteFields";
 import { managesAnyVault, companyCollectionActions } from "../../utils/companyCollections";
 import VaultSwitcher from "./VaultSwitcher";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 const TAG_PREVIEW = 6;
 
@@ -132,19 +135,19 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
   // A collection someone shared with you: stop seeing it and all its items.
   const leaveCollection = (collection: CollectionItem) => {
     Modal.confirm({
-      title: `Leave "${collection.name}"?`,
+      title: t("leave", { name: collection.name }),
       content:
-        "You stop seeing this collection and every item in it. The owner keeps it and can share it with you again.",
-      okText: "Leave collection",
+        t("youStopSeeingThisCollection"),
+      okText: t("leaveCollection"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherPost(`/api/collections/${collection.id}/leave`, {});
           if (nav.collection === String(collection.id)) nav.go();
           changed();
-          message.success(`You left "${collection.name}"`);
+          message.success(t("youLeft", { name: collection.name }));
         } catch (error: any) {
-          message.error(error?.message || "Could not leave the collection");
+          message.error(error?.message || t("couldNotLeaveTheCollection"));
         }
       },
     });
@@ -162,13 +165,13 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
       URL.revokeObjectURL(url);
       if (backup.skipped) {
         message.warning(
-          `Exported ${backup.notes.length} notes. Skipped ${backup.skipped} that could not be decrypted.`
+          t("exportedNotesSkippedThatCould", { total: backup.notes.length, skipped: backup.skipped })
         );
       } else {
-        message.success(`Exported ${backup.notes.length} notes`);
+        message.success(t("exportedNotes", { total: backup.notes.length }));
       }
     } catch (error: any) {
-      message.error(error?.message || "Failed to export notes");
+      message.error(error?.message || t("failedToExportNotes"));
     }
   };
 
@@ -177,18 +180,18 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
       const parsed = JSON.parse(await file.text());
       const notes = Array.isArray(parsed) ? parsed : parsed?.notes;
       if (!Array.isArray(notes) || notes.length === 0) {
-        message.error("That file has no notes to import");
+        message.error(t("thatFileHasNoNotes"));
         return;
       }
       const result = await importNotes(notes);
       changed();
       if (result.failed?.length) {
-        message.warning(`Imported ${result.imported}. ${result.failed.length} could not be imported.`);
+        message.warning(t("importedCouldNotBeImported", { imported: result.imported, total: result.failed.length }));
       } else {
-        message.success(`Imported ${result.imported} notes`);
+        message.success(t("importedNotes", { imported: result.imported }));
       }
     } catch (error: any) {
-      message.error(error?.message || "Failed to import notes");
+      message.error(error?.message || t("failedToImportNotes"));
     }
   };
 
@@ -198,10 +201,10 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
     const actions = companyCollectionActions(collection.permission, { inCompany, canManage });
     return [
       ...(actions.includes("add")
-        ? [{ key: "add", icon: <FileAddOutlined />, label: "Add my items", onClick: () => setDialog({ mode: "add", collection }) }]
+        ? [{ key: "add", icon: <FileAddOutlined />, label: t("addMyItems"), onClick: () => setDialog({ mode: "add", collection }) }]
         : []),
       ...(actions.includes("rename")
-        ? [{ key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => setDialog({ mode: "rename", collection }) }]
+        ? [{ key: "rename", icon: <EditOutlined />, label: t("rename"), onClick: () => setDialog({ mode: "rename", collection }) }]
         : []),
       ...(actions.includes("delete")
         ? [
@@ -209,7 +212,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
             {
               key: "delete",
               icon: <DeleteOutlined />,
-              label: "Delete",
+              label: t("delete"),
               danger: true,
               onClick: () => removeCollection(collection),
             },
@@ -222,17 +225,17 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
     const canEdit = collection.permission === "owner" || collection.permission === "edit";
     return [
       ...(canEdit
-        ? [{ key: "add", icon: <FileAddOutlined />, label: "Add notes", onClick: () => setDialog({ mode: "add", collection }) }]
+        ? [{ key: "add", icon: <FileAddOutlined />, label: t("addNotes"), onClick: () => setDialog({ mode: "add", collection }) }]
         : []),
       ...(collection.isOwner
         ? [
-            { key: "share", icon: <ShareAltOutlined />, label: "Share", onClick: () => setDialog({ mode: "share", collection }) },
-            { key: "rename", icon: <EditOutlined />, label: "Rename", onClick: () => setDialog({ mode: "rename", collection }) },
+            { key: "share", icon: <ShareAltOutlined />, label: t("share"), onClick: () => setDialog({ mode: "share", collection }) },
+            { key: "rename", icon: <EditOutlined />, label: t("rename"), onClick: () => setDialog({ mode: "rename", collection }) },
             { type: "divider" as const },
             {
               key: "delete",
               icon: <DeleteOutlined />,
-              label: "Delete",
+              label: t("delete"),
               danger: true,
               onClick: () => removeCollection(collection),
             },
@@ -242,7 +245,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
             {
               key: "leave",
               icon: <LogoutOutlined />,
-              label: "Leave collection",
+              label: t("leaveCollection"),
               danger: true,
               onClick: () => leaveCollection(collection),
             },
@@ -254,18 +257,18 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
     <div className="sidebar-inner">
       <VaultSwitcher companyId={companyId} />
 
-      <nav className="side-nav" aria-label="Vault">
+      <nav className="side-nav" aria-label={t("vault")}>
         <NavItem
           active={nav.view === "all" && noFilter}
           icon={<AppstoreOutlined />}
-          label="All items"
+          label={t("allItems")}
           count={summary.length}
           onClick={() => nav.go()}
         />
         <NavItem
           active={nav.view === "favorites" && noFilter}
           icon={<StarOutlined />}
-          label="Favorites"
+          label={t("favorites")}
           count={count((note) => note.isFavorite)}
           onClick={() => nav.go({ favorites: "true" })}
         />
@@ -273,13 +276,13 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
           <NavItem
             active={nav.view === "shared" && noFilter}
             icon={<UsergroupAddOutlined />}
-            label="Shared with me"
+            label={t("sharedWithMe")}
             count={count((note) => !!note.isShared)}
             onClick={() => nav.go({ shared: "true" })}
           />
         )}
 
-        {categories.length > 0 && <Heading>Categories</Heading>}
+        {categories.length > 0 && <Heading>{t("categories")}</Heading>}
         {categories.map((item) => (
           <NavItem
             key={item.key}
@@ -294,11 +297,11 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
         <Heading
           action={
             !companyId ? (
-              <Tooltip title="New collection">
+              <Tooltip title={t("newCollection")}>
                 <button
                   type="button"
                   className="nav-heading-action"
-                  aria-label="New collection"
+                  aria-label={t("newCollection")}
                   onClick={() => setDialog({ mode: "create", collection: null })}
                 >
                   <PlusOutlined />
@@ -307,11 +310,11 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
             ) : undefined
           }
         >
-          Collections
+          {t("collections")}
         </Heading>
         {collections.length === 0 && (
           <p className="nav-empty">
-            {companyId ? "Nothing shared with you yet." : "Group items, then share a whole collection."}
+            {companyId ? t("nothingSharedWithYouYet") : t("groupItemsThenShareA")}
           </p>
         )}
         {collections.map((collection) => {
@@ -327,7 +330,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
               />
               {menu.length > 0 && (
                 <Dropdown trigger={["click"]} menu={{ items: menu }} placement="bottomRight">
-                  <button type="button" className="nav-row-more" aria-label={`${collection.name} options`}>
+                  <button type="button" className="nav-row-more" aria-label={t("options", { name: collection.name })}>
                     <MoreOutlined />
                   </button>
                 </Dropdown>
@@ -336,7 +339,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
           );
         })}
 
-        {tags.length > 0 && <Heading>Tags</Heading>}
+        {tags.length > 0 && <Heading>{t("tags")}</Heading>}
         {shownTags.map((tag) => (
           <NavItem
             key={tag}
@@ -348,46 +351,46 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
         ))}
         {tags.length > TAG_PREVIEW && (
           <button type="button" className="nav-more" onClick={() => setAllTags((value) => !value)}>
-            {allTags ? "Show fewer" : `Show all ${tags.length}`}
+            {allTags ? t("showFewer") : t("showAll", { total: tags.length })}
           </button>
         )}
 
         {!canManage && inCompany && managesAnyVault(collections) && (
           <>
-            <Heading>Team</Heading>
+            <Heading>{t("team")}</Heading>
             <NavItem
               active={nav.tab === "collections"}
               icon={<FolderOutlined />}
-              label="Vaults I manage"
+              label={t("vaultsIManage")}
               onClick={() => nav.go({ tab: "collections" })}
             />
           </>
         )}
         {canManage && (
           <>
-            <Heading>Team</Heading>
+            <Heading>{t("team")}</Heading>
             <NavItem
               active={nav.tab === "collections"}
               icon={<FolderOutlined />}
-              label="Manage collections"
+              label={t("manageCollections")}
               onClick={() => nav.go({ tab: "collections" })}
             />
             <NavItem
               active={nav.tab === "members"}
               icon={<TeamOutlined />}
-              label="Members"
+              label={t("members")}
               onClick={() => nav.go({ tab: "members" })}
             />
             <NavItem
               active={nav.tab === "groups"}
               icon={<ApartmentOutlined />}
-              label="Groups"
+              label={t("groups")}
               onClick={() => nav.go({ tab: "groups" })}
             />
             <NavItem
               active={nav.tab === "settings"}
               icon={<SettingOutlined />}
-              label="Settings"
+              label={t("settings")}
               onClick={() => nav.go({ tab: "settings" })}
             />
           </>
@@ -395,11 +398,11 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
 
         {!canManage && inCompany && (
           <>
-            <Heading>Team</Heading>
+            <Heading>{t("team")}</Heading>
             <NavItem
               active={nav.tab === "groups"}
               icon={<ApartmentOutlined />}
-              label="Groups"
+              label={t("groups")}
               onClick={() => nav.go({ tab: "groups" })}
             />
           </>
@@ -407,19 +410,19 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
 
         {!companyId && (
           <>
-            <Heading>Vault</Heading>
+            <Heading>{t("vault")}</Heading>
             <NavItem
               active={nav.view === "health"}
               icon={<SafetyCertificateOutlined />}
-              label="Security health"
+              label={t("securityHealth")}
               count={healthIncluded ? flagged : undefined}
               countTone="warn"
-              tag={healthIncluded ? undefined : <span className="premium-tag">Premium</span>}
+              tag={healthIncluded ? undefined : <span className="premium-tag">{t("premium")}</span>}
               onClick={() =>
                 healthIncluded
                   ? nav.go({ health: "1" })
                   : openUpgrade({
-                      message: "The password health report finds weak, reused and old passwords. It's part of Premium.",
+                      message: t("thePasswordHealthReportFinds"),
                       feature: "passwordHealth",
                       plan: "premium",
                     })
@@ -428,7 +431,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
             <NavItem
               active={nav.view === "trash"}
               icon={<DeleteOutlined />}
-              label="Trash"
+              label={t("trash")}
               onClick={() => nav.go({ trash: "true" })}
             />
             <input
@@ -456,8 +459,8 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
                           <KeyOutlined />
                         </span>
                         <span className="backup-copy">
-                          <strong>Import passwords</strong>
-                          <small>From Google, Chrome, Firefox, 1Password…</small>
+                          <strong>{t("importPasswords")}</strong>
+                          <small>{t("fromGoogleChromeFirefox1password")}</small>
                         </span>
                       </span>
                     ),
@@ -471,8 +474,8 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
                           <SafetyOutlined />
                         </span>
                         <span className="backup-copy">
-                          <strong>Import authenticator codes</strong>
-                          <small>From Google Authenticator</small>
+                          <strong>{t("importAuthenticatorCodes")}</strong>
+                          <small>{t("fromGoogleAuthenticator")}</small>
                         </span>
                       </span>
                     ),
@@ -487,8 +490,8 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
                           <DownloadOutlined />
                         </span>
                         <span className="backup-copy">
-                          <strong>Export notes</strong>
-                          <small>Download your vault as a .json backup</small>
+                          <strong>{t("exportNotes")}</strong>
+                          <small>{t("downloadYourVaultAsA")}</small>
                         </span>
                       </span>
                     ),
@@ -502,8 +505,8 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
                           <UploadOutlined />
                         </span>
                         <span className="backup-copy">
-                          <strong>Import notes</strong>
-                          <small>Add notes from a 2keevo .json file</small>
+                          <strong>{t("importNotes")}</strong>
+                          <small>{t("addNotesFromA2keevo")}</small>
                         </span>
                       </span>
                     ),
@@ -516,7 +519,7 @@ const VaultSidebar = ({ companyId }: { companyId: number | null }) => {
                 <span className="nav-icon">
                   <CloudSyncOutlined />
                 </span>
-                <span className="nav-label">Import &amp; export</span>
+                <span className="nav-label">{t("importExport")}</span>
               </button>
             </Dropdown>
           </>

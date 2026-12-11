@@ -39,6 +39,13 @@
   color: #6d5efc;
 }
 
+.auth-language {
+  position: fixed;
+  top: 28px;
+  right: 72px;
+  z-index: 2;
+}
+
 .auth-panel {
   width: 100%;
   // The card's own width with its padding and border (it used to grow past this).

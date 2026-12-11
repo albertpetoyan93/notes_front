@@ -6,6 +6,9 @@ import type { ImportedNote, Note } from "../store/noteStore";
 import { categoryKey } from "./noteCategory";
 import { noteFields } from "./noteFields";
 import { TOTP_FIELD_LABEL } from "./totp";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 export type ImportSource =
   | "google"
@@ -24,66 +27,96 @@ export const IMPORT_SOURCES: {
 }[] = [
   {
     id: "google",
-    label: "Google / Chrome",
-    collection: "Imported from Google",
-    steps: [
-      "In Chrome, open chrome://password-manager/settings (or passwords.google.com, then Settings).",
-      "Choose Export passwords, confirm it's you, and save the .csv file.",
-    ],
+    label: "Google / Chrome", // i18n-ignore: product names
+    get collection() {
+    return t("importedFromGoogle");
+  },
+    get steps() {
+      return [
+      t("importGoogle1"),
+      t("importGoogle2"),
+      ];
+    },
   },
   {
     id: "firefox",
-    label: "Firefox",
-    collection: "Imported from Firefox",
-    steps: [
-      "Open about:logins in Firefox.",
-      "Open the ⋯ menu, choose Export passwords, and save the .csv file.",
-    ],
+    label: "Firefox", // i18n-ignore: product names
+    get collection() {
+    return t("importedFromFirefox");
+  },
+    get steps() {
+      return [
+      t("importFirefox1"),
+      t("importFirefox2"),
+      ];
+    },
   },
   {
     id: "safari",
-    label: "Safari / iCloud",
-    collection: "Imported from Safari",
-    steps: [
-      "On a Mac, open the Passwords app (or Safari › Settings › Passwords).",
-      "Choose File › Export All Passwords and save the .csv file.",
-    ],
+    label: "Safari / iCloud", // i18n-ignore: product names
+    get collection() {
+    return t("importedFromSafari");
+  },
+    get steps() {
+      return [
+      t("importSafari1"),
+      t("importSafari2"),
+      ];
+    },
   },
   {
     id: "onepassword",
-    label: "1Password",
-    collection: "Imported from 1Password",
-    steps: [
-      "In the 1Password desktop app, choose File › Export and pick the account.",
-      "Select CSV as the format and save the file.",
-    ],
+    label: "1Password", // i18n-ignore: product names
+    get collection() {
+    return t("importedFrom1password");
+  },
+    get steps() {
+      return [
+      t("import1p1"),
+      t("import1p2"),
+      ];
+    },
   },
   {
     id: "bitwarden",
-    label: "Bitwarden",
-    collection: "Imported from Bitwarden",
-    steps: [
-      "In the Bitwarden web vault, open Tools › Export vault.",
-      "Choose the .csv format (not encrypted JSON) and save the file.",
-    ],
+    label: "Bitwarden", // i18n-ignore: product names
+    get collection() {
+    return t("importedFromBitwarden");
+  },
+    get steps() {
+      return [
+      t("importBitwarden1"),
+      t("importBitwarden2"),
+      ];
+    },
   },
   {
     id: "lastpass",
-    label: "LastPass",
-    collection: "Imported from LastPass",
-    steps: [
-      "In LastPass, open Advanced Options › Export.",
-      "Save the .csv file it downloads.",
-    ],
+    label: "LastPass", // i18n-ignore: product names
+    get collection() {
+    return t("importedFromLastpass");
+  },
+    get steps() {
+      return [
+      t("importLastpass1"),
+      t("importLastpass2"),
+      ];
+    },
   },
   {
     id: "other",
-    label: "Other (CSV)",
-    collection: "Imported passwords",
-    steps: [
-      "Export your passwords as a .csv file with a header row.",
-      "Columns named like name, url, username, password and notes are recognised.",
-    ],
+    get label() {
+    return t("otherCsv");
+  },
+    get collection() {
+    return t("importedPasswords");
+  },
+    get steps() {
+      return [
+      t("importOther1"),
+      t("importOther2"),
+      ];
+    },
   },
 ];
 
@@ -246,7 +279,7 @@ export const planImport = (text: string, vault: Note[]): ImportPlan | null => {
       return;
     }
 
-    const title = cell(row, "title") || hostOf(url) || username || "Imported login";
+    const title = cell(row, "title") || hostOf(url) || username || t("importedLogin");
     // With no site and no username, only the name and password tell two logins apart.
     const key = isNote
       ? `note|${title}|${notes}`
@@ -281,8 +314,11 @@ export const toNotePayload = (item: ImportItem, collection: string): ImportedNot
   const fields = item.isNote
     ? []
     : [
+        // i18n-ignore: a stored field name
         { label: "Username", value: item.username },
+        // i18n-ignore: a stored field name
         { label: "Password", value: item.password },
+        // i18n-ignore: a stored field name
         { label: "URL", value: item.url },
         { label: TOTP_FIELD_LABEL, value: item.totp },
       ].filter((field) => field.value);

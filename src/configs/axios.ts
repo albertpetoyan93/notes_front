@@ -13,6 +13,12 @@ const refreshClient = axios.create({
   withCredentials: true,
 });
 
+/** The server answers in the language the app is shown in. */
+export const setRequestLanguage = (language: string) => {
+  axiosServices.defaults.headers.common["Accept-Language"] = language;
+  refreshClient.defaults.headers.common["Accept-Language"] = language;
+};
+
 export const baseURL =
   import.meta.env.NEXT_PUBLIC_API_URL || "http://localhost:9000/";
 
@@ -87,6 +93,7 @@ axiosServices.interceptors.response.use(
     }
 
     return Promise.reject(
+      // i18n-ignore: never shown
       (error.response && error.response.data) || "Wrong Services"
     );
   }

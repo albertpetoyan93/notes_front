@@ -8,6 +8,9 @@ import { useLockStore } from "../store/lockStore";
 import { useNoteStore } from "../store/noteStore";
 import { useVaultStore } from "../store/vaultStore";
 import { LOCK_EVENT_KEY, SIGNED_OUT_PREFIX } from "./signOut";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 export const AUTO_LOCK_CHOICES = [5, 15, 30, 60, 120, 240, 360, 480, 600, 720, 1440, 0] as const;
 /** The browser extension has its own list, from 5 minutes up to 12 hours. */
@@ -17,11 +20,14 @@ export const DEFAULT_AUTO_LOCK_MINUTES = 15;
 const ACTIVITY_KEY = "keevo.lastActivity";
 
 export const autoLockLabel = (minutes: number) => {
-  if (minutes === 0) return "Never";
-  if (minutes === 60) return "After 1 hour";
-  if (minutes > 60 && minutes % 60 === 0) return `After ${minutes / 60} hours`;
-  return `After ${minutes} minutes`;
+  if (minutes === 0) return t("autoLockNever");
+  if (minutes >= 60 && minutes % 60 === 0) return t("afterHours", { count: minutes / 60 });
+  return t("afterMinutes", { count: minutes });
 };
+
+/** "15 minutes", "2 hours". */
+export const durationLabel = (minutes: number) =>
+  minutes >= 60 && minutes % 60 === 0 ? t("hoursPlain", { count: minutes / 60 }) : t("minutesPlain", { count: minutes });
 
 let lastLocalActivity = Date.now();
 

@@ -1,4 +1,7 @@
 import { leakCounts } from "./breachCheck";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 /**
  * Is a password strong enough to be a master password? It now protects the
@@ -8,15 +11,15 @@ import { leakCounts } from "./breachCheck";
 export const masterPasswordProblems = async (password: string) => {
   const problems: string[] = [];
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((rule) => rule.test(password)).length;
-  if (password.length < 12) problems.push("at least 12 characters");
+  if (password.length < 12) problems.push(t("needLength"));
   else if (password.length < 16 && classes < 3) {
-    problems.push("a mix of letters, numbers and symbols, or 16+ characters");
+    problems.push(t("needMix"));
   }
   if (!problems.length) {
     try {
       // Have I Been Pwned, k-anonymity: only 5 characters of a hash leave the browser.
       const counts = await leakCounts([password]);
-      if ((counts.get(password) || 0) > 0) problems.push("to be one that isn't in known data leaks (this one is)");
+      if ((counts.get(password) || 0) > 0) problems.push(t("needUnleaked"));
     } catch {
       /* Offline: the length rules still apply. */
     }

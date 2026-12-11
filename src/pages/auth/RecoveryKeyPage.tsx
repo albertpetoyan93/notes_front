@@ -5,6 +5,9 @@ import { RecoveryKeyStep } from "../settings/EncryptionSection";
 import { takeNewAccountRecovery, peekNewAccountRecovery } from "../../utils/newAccount";
 import { AuthFrame } from "./AuthPanel";
 import { returnPath } from "../../utils/keevoReturn";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 // Right after creating an account: the recovery key, shown once. The vault
 // opens only after the person confirms they saved it.
@@ -17,10 +20,10 @@ const RecoveryKeyPage = () => {
   if (!pending) return <Navigate to="/" replace />;
 
   return (
-    <AuthFrame>
-      <h1 className="auth-title">Save your recovery key</h1>
+    <AuthFrame languageSwitch={false}>
+      <h1 className="auth-title">{t("saveYourRecoveryKey")}</h1>
       <p className="auth-note">
-        Your vault is encrypted with your master password, on this device. 2keevo never sees it.
+        {t("yourVaultIsEncryptedWith")}
       </p>
       <RecoveryKeyStep recoveryKey={pending.recoveryKey} email={pending.email} onConfirmed={onConfirmed} />
       <Button
@@ -34,7 +37,7 @@ const RecoveryKeyPage = () => {
           navigate(returnPath() || "/");
         }}
       >
-        Open my vault
+        {t("openMyVault")}
       </Button>
     </AuthFrame>
   );

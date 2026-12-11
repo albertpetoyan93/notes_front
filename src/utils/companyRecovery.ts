@@ -16,6 +16,9 @@ import { sealCollectionKey } from "../crypto/items";
 import { useAuthStore } from "../store/authStore";
 import { useKeyStore } from "../store/keyStore";
 import { collectionKeyFor } from "./vaultItems";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "company");
 
 export interface RecoveryPerson {
   userId: number;
@@ -49,7 +52,7 @@ interface Custodian {
 
 const openKeys = () => {
   const keys = useKeyStore.getState().keys;
-  if (!keys) throw new Error("Unlock your vault first.");
+  if (!keys) throw new Error(t("unlockYourVaultFirst"));
   return keys;
 };
 
@@ -76,7 +79,7 @@ export const enableRecovery = async (companyId: number, otherCustodianIds: numbe
   const candidates = status.candidates || [];
   const custodians = candidates.filter((item) => item.userId === myId() || otherCustodianIds.includes(item.userId));
   if (!custodians.some((item) => item.userId === myId())) {
-    throw new Error("Turn on end-to-end encryption for your own account first.");
+    throw new Error(t("turnOnEndToEnd"));
   }
   const pair = await newRecoveryPair();
   await fetcherPost(`/api/companies/${companyId}/recovery/enable`, {
@@ -190,7 +193,7 @@ export const completeRecoveryRequest = async (companyId: number, requestId: numb
   if (!(await vaultKeyOpens(vaultKey, material.vault.collectionId, material.check ?? null))) {
     // Exactly the copy that was checked (one re-made meanwhile stays).
     await axios.delete(`${base}/copy`, { params: { copyId: material.copyId } }).catch(() => undefined);
-    throw new Error("This vault's recovery copy is damaged. A key holder must open 2keevo to make a new one.");
+    throw new Error(t("thisVaultsRecoveryCopyIs"));
   }
   await fetcherPost(`${base}/complete`, {
     keyVersion: material.vault.keyVersion,

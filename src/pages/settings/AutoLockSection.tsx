@@ -8,22 +8,52 @@ import {
   DEFAULT_AUTO_LOCK_MINUTES,
   EXTENSION_AUTO_LOCK_CHOICES,
   autoLockLabel,
+  durationLabel,
   lockVault,
 } from "../../utils/autoLock";
+import i18n from "../../i18n";
+import { days } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "settings");
 
 const DEFAULT_EXTENSION_AUTO_LOCK_MINUTES = 360;
 
 // How long a vault app sign-in lasts without use (the server's WEB_SESSION_HOUR_CHOICES).
 const WEB_SESSION_CHOICES = [
-  { value: 12, label: "12 hours" },
-  { value: 24, label: "24 hours" },
-  { value: 72, label: "3 days" },
-  { value: 168, label: "7 days" },
-  { value: 336, label: "14 days" },
+  {
+    value: 12,
+    get label() {
+      return t("hoursChoice", { count: 12 });
+    },
+  },
+  {
+    value: 24,
+    get label() {
+      return t("hoursChoice", { count: 24 });
+    },
+  },
+  {
+    value: 72,
+    get label() {
+      return days(3);
+    },
+  },
+  {
+    value: 168,
+    get label() {
+      return days(7);
+    },
+  },
+  {
+    value: 336,
+    get label() {
+      return days(14);
+    },
+  },
 ];
 const DEFAULT_WEB_SESSION_HOURS = 12;
 const webSessionLabel = (hours: number) =>
-  WEB_SESSION_CHOICES.find((choice) => choice.value === hours)?.label ?? "12 hours";
+  WEB_SESSION_CHOICES.find((choice) => choice.value === hours)?.label ?? t("hoursChoice", { count: 12 });
 
 // How long the vault app and the browser extension may sit idle before they
 // lock. Saved on the account; a company can require a shorter time for both.
@@ -57,21 +87,21 @@ const AutoLockSection = () => {
         },
       });
       if (which === "session") {
-        message.success(`You stay signed in for ${webSessionLabel(value)} without use`);
+        message.success(t("youStaySignedInFor", { value: webSessionLabel(value) }));
         return;
       }
       const label = autoLockLabel(value).toLowerCase();
       message.success(
         value
           ? which === "vault"
-            ? `Vault app locks ${label} without activity`
-            : `Extension locks ${label} without activity`
+            ? t("vaultAppLocksWithoutActivity", { label })
+            : t("extensionLocksWithoutActivity", { label })
           : which === "vault"
-            ? "Vault app auto-lock is off"
-            : "Extension auto-lock is off"
+            ? t("vaultAppAutoLockIs")
+            : t("extensionAutoLockIsOff")
       );
     } catch (error: any) {
-      message.error(error?.message || "Could not save the setting");
+      message.error(error?.message || t("couldNotSaveTheSetting"));
     } finally {
       setSaving(null);
     }
@@ -87,15 +117,14 @@ const AutoLockSection = () => {
   const extensionOptions = toOptions(EXTENSION_AUTO_LOCK_CHOICES);
 
   const companyNote = limit
-    ? ` Your company requires ${autoLockLabel(limit).replace("After ", "").toLowerCase()} or less.`
+    ? t("companyRequires", { time: durationLabel(limit) })
     : "";
 
   return (
     <section className="security-section">
-      <h2>Auto-lock</h2>
+      <h2>{t("autoLock")}</h2>
       <p className="security-section-note">
-        After a while without activity, 2keevo locks and asks for your password or a passkey.
-        The vault app and the browser extension can use different times.
+        {t("afterAWhileWithoutActivity")}
       </p>
       <div className="manage-list">
         <div className="manage-row">
@@ -103,11 +132,11 @@ const AutoLockSection = () => {
             <LockOutlined />
           </span>
           <div className="manage-main">
-            <strong>Vault app</strong>
+            <strong>{t("vaultApp")}</strong>
             <span>
               {vaultMinutes
-                ? `${autoLockLabel(vaultMinutes)} without activity in the web app.`
-                : "Off. The vault app stays open until you sign out."}
+                ? t("withoutActivityInTheWeb", { value: autoLockLabel(vaultMinutes) })
+                : t("offTheVaultAppStays")}
               {companyNote}
             </span>
           </div>
@@ -118,11 +147,11 @@ const AutoLockSection = () => {
               loading={saving === "vault"}
               disabled={!!saving}
               style={{ width: 160 }}
-              aria-label="Vault app lock when idle"
+              aria-label={t("vaultAppLockWhenIdle")}
               options={options}
             />
             <Button icon={<LockOutlined />} onClick={() => lockVault()}>
-              Lock now
+              {t("lockNow")}
             </Button>
           </div>
         </div>
@@ -131,11 +160,11 @@ const AutoLockSection = () => {
             <ChromeOutlined />
           </span>
           <div className="manage-main">
-            <strong>Browser extension</strong>
+            <strong>{t("browserExtension")}</strong>
             <span>
               {extensionMinutes
-                ? `${autoLockLabel(extensionMinutes)} without activity in the browser.`
-                : "Off. The extension stays open until you sign out."}
+                ? t("withoutActivityInTheBrowser", { value: autoLockLabel(extensionMinutes) })
+                : t("offTheExtensionStaysOpen")}
               {companyNote}
             </span>
           </div>
@@ -146,7 +175,7 @@ const AutoLockSection = () => {
               loading={saving === "extension"}
               disabled={!!saving}
               style={{ width: 160 }}
-              aria-label="Extension lock when idle"
+              aria-label={t("extensionLockWhenIdle")}
               options={extensionOptions}
             />
           </div>
@@ -156,11 +185,13 @@ const AutoLockSection = () => {
             <ClockCircleOutlined />
           </span>
           <div className="manage-main">
-            <strong>Stay signed in</strong>
+            <strong>{t("staySignedIn")}</strong>
             <span>
-              {`The vault app signs you out after ${webSessionLabel(webSessionHours)} without use. Until then, a locked vault opens with your password or a passkey.`}
+              {t("theVaultAppSignsYou", { value: webSessionLabel(webSessionHours) })}
               {maxSessionDays
-                ? ` Your company also signs you out every ${maxSessionDays === 1 ? "day" : `${maxSessionDays} days`}.`
+                ? maxSessionDays === 1
+                  ? t("alsoSignsOutDaily")
+                  : t("alsoSignsOutEvery", { time: days(maxSessionDays) })
                 : ""}
             </span>
           </div>
@@ -171,7 +202,7 @@ const AutoLockSection = () => {
               loading={saving === "session"}
               disabled={!!saving}
               style={{ width: 160 }}
-              aria-label="Stay signed in for"
+              aria-label={t("staySignedInFor")}
               options={WEB_SESSION_CHOICES}
             />
           </div>

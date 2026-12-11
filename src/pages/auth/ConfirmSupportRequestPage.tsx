@@ -4,8 +4,12 @@ import { NavLink, useSearchParams } from "react-router-dom";
 import { fetcherPost } from "../../configs/axios";
 import { forgetLocalSession } from "../../hooks/useAuth";
 import { AuthFrame } from "./AuthPanel";
+import { isLinkGone } from "./supportLink";
+import i18n from "../../i18n";
 
-const LINK_GONE = "This link has expired or was already used. Contact support for a new one.";
+const t = i18n.getFixedT(null, "auth");
+
+const linkGone = () => t("linkGone");
 
 type Phase = "ready" | "done" | "gone";
 
@@ -27,8 +31,8 @@ const ConfirmSupportRequestPage = () => {
       forgetLocalSession();
       setPhase("done");
     } catch (e: any) {
-      setError(e?.message || "Something went wrong. Try again.");
-      if (e?.message === LINK_GONE) setPhase("gone");
+      setError(e?.message || t("somethingWentWrongTryAgain"));
+      if (isLinkGone(e)) setPhase("gone");
     } finally {
       setBusy(false);
     }
@@ -39,28 +43,27 @@ const ConfirmSupportRequestPage = () => {
     body = (
       <>
         <p className="auth-note">
-          Two-step sign-in is off. You've been signed out everywhere — sign in again with your password.
+          {t("twoStepSignInIs")}
         </p>
         <p className="auth-switch">
-          <NavLink to="/auth/login">Sign in</NavLink>
+          <NavLink to="/auth/login">{t("signIn2")}</NavLink>
         </p>
       </>
     );
   } else if (phase === "gone") {
     body = (
       <p className="auth-note" role="alert">
-        {error || LINK_GONE}
+        {error || linkGone()}
       </p>
     );
   } else {
     body = (
       <>
         <p className="auth-note">
-          2keevo support asked to turn off two-step sign-in for your account. If you confirm, signing in
-          will only ask for your password, and you'll be signed out on every device.
+          {t("2keevoSupportAskedToTurn")}
         </p>
         <p className="auth-note">
-          If you didn't ask 2keevo support for this, close this page and nothing will change.
+          {t("ifYouDidntAsk2keevo")}
         </p>
         {error && (
           <p className="auth-note" role="alert">
@@ -68,7 +71,7 @@ const ConfirmSupportRequestPage = () => {
           </p>
         )}
         <Button className="auth-submit" type="primary" loading={busy} onClick={confirm} block>
-          Turn off two-step sign-in
+          {t("turnOffTwoStepSign")}
         </Button>
       </>
     );
@@ -76,8 +79,8 @@ const ConfirmSupportRequestPage = () => {
 
   return (
     <div className="auth-layout">
-      <AuthFrame>
-        <h1 className="auth-title">Turn off two-step sign-in</h1>
+      <AuthFrame languageSwitch={false}>
+        <h1 className="auth-title">{t("turnOffTwoStepSign")}</h1>
         {body}
       </AuthFrame>
     </div>

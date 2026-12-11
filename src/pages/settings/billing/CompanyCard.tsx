@@ -4,6 +4,12 @@ import { useBillingStore, type Billing, type BillingCompany } from "../../../sto
 import { exportCompanyItems } from "./companyActions";
 import { askIntervalSwitch, askRetryPayment } from "./intervalSwitch";
 import { currencyOf, date, days, daysLeft, money as formatMoney, plural, teamMonthly, useBusy } from "./format";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
+
+// "nonprofit" and "school" are stored values; these are their names inside a sentence.
+const kindLabel = (kind: "nonprofit" | "school") => (kind === "school" ? t("kindSchool") : t("kindNonprofit"));
 
 type Fact = { label: string; value: string; detail?: string };
 
@@ -31,107 +37,107 @@ const CompanyCard = ({
   const interval = team?.interval || "year";
   const cancelling = !!team && (team.cancelAtPeriodEnd || team.status === "canceled");
   const discounted = company.discount?.status === "approved";
-  const afterDiscount = discounted ? `, after ${company.discount!.percent}% off` : "";
+  const afterDiscount = discounted ? t("afterDiscount", { percent: company.discount!.percent }) : "";
   const members = company.members ?? 0;
   const seats = company.billedSeats ?? Math.max(2, members);
   const seatsFact: Fact = {
-    label: "Seats",
+    label: t("seats"),
     value: plural(members, "member"),
-    detail: seats > members ? `Billed for ${seats} (minimum 2)` : `Billed for ${seats} · invites are free`,
+    detail: seats > members ? t("billedForMinimum2", { seats }) : t("billedForInvitesAreFree", { seats }),
   };
-  const yearlyLine = (monthly: number) => `${money(monthly)} / month`;
+  const yearlyLine = (monthly: number) => t("perMonthShort", { price: money(monthly) });
 
-  let tag = { label: "No plan", color: undefined as string | undefined };
+  let tag = { label: t("noPlan"), color: undefined as string | undefined };
   let facts: Fact[];
   if (suspended) {
-    tag = { label: "Suspended", color: "red" };
+    tag = { label: t("suspended"), color: "red" };
     facts = [
-      { label: "Suspended", value: `Since ${date(company.suspendedAt)}`, detail: "Team ended unpaid" },
+      { label: t("suspended"), value: t("since", { value: date(company.suspendedAt) }), detail: t("teamEndedUnpaid") },
       {
-        label: "Company items",
-        value: "Hidden, kept",
-        detail: company.markedForRemovalAt ? "May be removed: export them" : "Personal vaults aren't affected",
+        label: t("companyItems"),
+        value: t("hiddenKept"),
+        detail: company.markedForRemovalAt ? t("mayBeRemovedExportThem") : t("personalVaultsArentAffected"),
       },
-      { label: "To reopen", value: yearlyLine(teamMonthly(billing, company, "year")), detail: `${plural(seats, "seat")}, billed yearly${afterDiscount}` },
+      { label: t("toReopen"), value: yearlyLine(teamMonthly(billing, company, "year")), detail: t("seatsBilledYearly", { seats: plural(seats, "seat"), afterDiscount }) },
     ];
   } else if (team && !paid && team.status === "trialing") {
-    tag = { label: "Team trial", color: "purple" };
+    tag = { label: t("teamTrial"), color: "purple" };
     facts = [
-      { label: "Trial", value: `${days(daysLeft(team.trialEndsAt))} left`, detail: `Ends ${date(team.trialEndsAt)}` },
+      { label: t("trial"), value: t("timeLeft", { value: days(daysLeft(team.trialEndsAt)) }), detail: t("ends", { value: date(team.trialEndsAt) }) },
       seatsFact,
       {
-        label: "After the trial",
+        label: t("afterTheTrial"),
         value: yearlyLine(teamMonthly(billing, company, "year")),
-        detail: `Billed yearly, or ${money(teamMonthly(billing, company, "month"))} monthly${afterDiscount}`,
+        detail: t("billedYearlyOrMonthly", { value: money(teamMonthly(billing, company, "month")), afterDiscount }),
       },
     ];
   } else if (team && !paid && team.status === "complimentary") {
-    tag = { label: "Team · free from 2keevo", color: "purple" };
+    tag = { label: t("teamFreeFrom2keevo"), color: "purple" };
     facts = [
-      { label: "Free until", value: date(team.currentPeriodEnd), detail: `${days(daysLeft(team.currentPeriodEnd))} left · a gift from the 2keevo team` },
+      { label: t("freeUntil"), value: date(team.currentPeriodEnd), detail: t("timeLeftGift", { value: days(daysLeft(team.currentPeriodEnd)) }) },
       seatsFact,
       {
-        label: "After that",
+        label: t("afterThat"),
         value: yearlyLine(teamMonthly(billing, company, "year")),
-        detail: `If you subscribe. Billed yearly, or ${money(teamMonthly(billing, company, "month"))} monthly${afterDiscount}`,
+        detail: t("ifYouSubscribeBilledYearly", { value: money(teamMonthly(billing, company, "month")), afterDiscount }),
       },
     ];
   } else if (team && paid) {
     const monthly = teamMonthly(billing, company, interval);
     const firstPayment = team.trialEndsAt && new Date(team.trialEndsAt).getTime() > Date.now();
     tag = team.status === "past_due"
-      ? { label: "Payment failed", color: "orange" }
-      : { label: `Team · ${interval === "year" ? "Yearly" : "Monthly"}`, color: "green" };
+      ? { label: t("paymentFailed"), color: "orange" }
+      : { label: interval === "year" ? t("teamYearly") : t("teamMonthly"), color: "green" };
     facts = [
       team.status === "past_due"
-        ? { label: "Payment failed", value: `Fix by ${date(team.graceEndsAt)}`, detail: `${days(daysLeft(team.graceEndsAt))} of grace left` }
+        ? { label: t("paymentFailed"), value: t("fixBy", { value: date(team.graceEndsAt) }), detail: t("graceLeft", { value: days(daysLeft(team.graceEndsAt)) }) }
         : cancelling
-          ? { label: "Ends", value: date(team.currentPeriodEnd), detail: "Cancelled; Team stays until then" }
+          ? { label: t("ends2"), value: date(team.currentPeriodEnd), detail: t("cancelledTeamStays") }
           : firstPayment
-            ? { label: "First payment", value: date(team.trialEndsAt), detail: "Subscribed during the trial" }
-            : { label: "Renews", value: date(team.currentPeriodEnd), detail: "Paid through Stripe" },
+            ? { label: t("firstPayment"), value: date(team.trialEndsAt), detail: t("subscribedDuringTheTrial") }
+            : { label: t("renews"), value: date(team.currentPeriodEnd), detail: t("paidThroughStripe") },
       seatsFact,
       {
-        label: "Cost",
-        value: `${money(monthly)} / month`,
-        detail: interval === "year" ? `${money(monthly * 12)} billed yearly${afterDiscount}` : `Billed monthly${afterDiscount}`,
+        label: t("cost"),
+        value: t("perMonthShort", { price: money(monthly) }),
+        detail: interval === "year" ? t("amountBilledYearly", { price: money(monthly * 12), afterDiscount }) : t("billedMonthly", { afterDiscount }),
       },
     ];
   } else {
     facts = [
-      { label: "Plan", value: "None", detail: "Company collections need Team" },
+      { label: t("plan"), value: t("none"), detail: t("companyCollectionsNeedTeam") },
       seatsFact,
-      { label: "With Team", value: yearlyLine(teamMonthly(billing, company, "year")), detail: `Billed yearly${afterDiscount}` },
+      { label: t("withTeam"), value: yearlyLine(teamMonthly(billing, company, "year")), detail: t("billedYearly", { afterDiscount }) },
     ];
   }
 
   const other = interval === "year" ? "month" : "year";
   const cancel = () =>
     Modal.confirm({
-      title: `Cancel Team for ${company.name}?`,
-      content: `Team stays until ${date(team?.currentPeriodEnd || null)}. After that the company is suspended: its items are hidden but kept, and you can export them or subscribe again.`,
-      okText: "Cancel Team",
+      title: t("cancelTeamFor", { name: company.name }),
+      content: t("teamStaysUntilAfterThat", { value: date(team?.currentPeriodEnd || null) }),
+      okText: t("cancelTeam"),
       okButtonProps: { danger: true },
-      cancelText: "Keep it",
-      onOk: () => run("cancel", () => setCancelled(true, company.id), "Team cancelled at the end of the period"),
+      cancelText: t("keepIt"),
+      onOk: () => run("cancel", () => setCancelled(true, company.id), t("teamCancelledAtTheEnd")),
     });
 
   const menu = owner
     ? [
         ...(paid && !cancelling && team?.status !== "past_due"
-          ? [{ key: "interval", label: `Switch to ${other === "year" ? "yearly" : "monthly"} (${money(teamMonthly(billing, company, other))} / month)` }]
+          ? [{ key: "interval", label: other === "year" ? t("switchToYearlyPerMonth", { price: money(teamMonthly(billing, company, other)) }) : t("switchToMonthlyPerMonth", { price: money(teamMonthly(billing, company, other)) }) }]
           : []),
-        ...(paid && cancelling ? [{ key: "resume", label: "Resume Team" }] : []),
-        ...(paid ? [{ key: "portal", label: team?.status === "past_due" ? "Update card" : "Card and invoices" }] : []),
-        { key: "export", label: "Export company items" },
-        ...(!company.discount && !suspended ? [{ key: "discount", label: "Ask for the nonprofit or school discount" }] : []),
-        ...(paid && !cancelling ? [{ key: "cancel", label: "Cancel Team", danger: true }] : []),
+        ...(paid && cancelling ? [{ key: "resume", label: t("resumeTeam") }] : []),
+        ...(paid ? [{ key: "portal", label: team?.status === "past_due" ? t("updateCard") : t("cardAndInvoices") }] : []),
+        { key: "export", label: t("exportCompanyItems") },
+        ...(!company.discount && !suspended ? [{ key: "discount", label: t("askForTheNonprofitOr") }] : []),
+        ...(paid && !cancelling ? [{ key: "cancel", label: t("cancelTeam"), danger: true }] : []),
       ]
     : [];
   const onMenu = ({ key }: { key: string }) => {
     if (key === "interval")
-      askIntervalSwitch(other, run, company.id, `${company.name} Team`);
-    if (key === "resume") run("resume", () => setCancelled(false, company.id), "Team continues");
+      askIntervalSwitch(other, run, company.id, t("companyTeam", { company: company.name }));
+    if (key === "resume") run("resume", () => setCancelled(false, company.id), t("teamContinues"));
     if (key === "portal") run("portal", () => portal(company.id));
     if (key === "export") run("export", () => exportCompanyItems(company));
     if (key === "discount") onAskDiscount(company);
@@ -141,16 +147,16 @@ const CompanyCard = ({
   // One main action, by state; everything rarer is in the menu.
   let primary: { key: string; label: string; onClick: () => void } | null = null;
   if (owner) {
-    if (suspended && payments) primary = { key: "reopen", label: "Subscribe and reopen", onClick: () => onSubscribe(company) };
-    else if (paid && team?.status === "past_due") primary = { key: "retry", label: "Try again", onClick: () => askRetryPayment(run, company.id, `${company.name} Team`) };
-    else if (paid && cancelling) primary = { key: "resume", label: "Resume Team", onClick: () => run("resume", () => setCancelled(false, company.id), "Team continues") };
-    else if (!paid && payments && !suspended) primary = { key: "subscribe", label: "Subscribe", onClick: () => onSubscribe(company) };
+    if (suspended && payments) primary = { key: "reopen", label: t("subscribeAndReopen"), onClick: () => onSubscribe(company) };
+    else if (paid && team?.status === "past_due") primary = { key: "retry", label: t("tryAgain"), onClick: () => askRetryPayment(run, company.id, t("companyTeam", { company: company.name })) };
+    else if (paid && cancelling) primary = { key: "resume", label: t("resumeTeam"), onClick: () => run("resume", () => setCancelled(false, company.id), t("teamContinues")) };
+    else if (!paid && payments && !suspended) primary = { key: "subscribe", label: t("subscribe"), onClick: () => onSubscribe(company) };
   }
   const menuItems = menu.filter((item) => item.key !== primary?.key);
 
   const notes: string[] = [];
-  if (!owner) notes.push(`You're an admin here. Only the owner can change ${company.name}'s plan.`);
-  if (company.discount?.status === "pending") notes.push(`Your ${company.discount.kind} discount request is being reviewed. We'll email you.`);
+  if (!owner) notes.push(t("youreAnAdminHereOnly", { name: company.name }));
+  if (company.discount?.status === "pending") notes.push(t("yourDiscountRequestIsBeing", { kind: kindLabel(company.discount.kind) }));
 
   return (
     <div className="billing-card company-card">
@@ -163,7 +169,7 @@ const CompanyCard = ({
           <Tag color={tag.color}>{tag.label}</Tag>
           {discounted && (
             <Tag color="green">
-              {company.discount!.percent}% off · {company.discount!.kind}
+              {t("off", { percent: company.discount!.percent, kind: kindLabel(company.discount!.kind) })}
             </Tag>
           )}
         </div>
@@ -171,14 +177,14 @@ const CompanyCard = ({
           {owner && company.canStartTrial && !team && !suspended && (
             <Button
               loading={busy === "trial"}
-              onClick={() => run("trial", () => startTrial("team", company.id), "Team is on for 14 days. Every member gets Premium.")}
+              onClick={() => run("trial", () => startTrial("team", company.id), t("teamIsOnFor14"))}
             >
-              Start Team trial
+              {t("startTeamTrial")}
             </Button>
           )}
           {suspended && owner && (
             <Button loading={busy === "export"} onClick={() => run("export", () => exportCompanyItems(company))}>
-              Export items
+              {t("exportItems")}
             </Button>
           )}
           {primary && (
@@ -194,7 +200,7 @@ const CompanyCard = ({
             >
               <Button
                 icon={<MoreOutlined />}
-                aria-label={`More for ${company.name}`}
+                aria-label={t("moreFor", { name: company.name })}
                 loading={busy === "interval" || busy === "cancel" || (busy === "portal" && primary?.key !== "portal") || (busy === "export" && !suspended)}
               />
             </Dropdown>

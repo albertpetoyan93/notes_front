@@ -3,6 +3,9 @@
 // request layer (configs/axios) can use it without importing the stores.
 
 import { forgetVaultKeys } from "../store/keyStore";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 /** The localStorage key every tab listens on; autoLock uses it for lock events too. */
 export const LOCK_EVENT_KEY = "keevo.lockEvent";
@@ -59,4 +62,4 @@ export const loginRedirect = (pathname: string, search: string, reason?: string)
 
 /** What the sign-in page says about why it's showing. */
 export const loginNotice = (ended: string | null) =>
-  ended === "idle" ? "You were signed out after 12 hours without using 2keevo. Sign in again to continue." : null;
+  ended === "idle" ? t("youWereSignedOutAfter") : null;

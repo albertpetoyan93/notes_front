@@ -28,10 +28,14 @@ import { passwordProof } from "../../utils/vaultKeys";
 import "../company/CompanyPage.scss";
 import AutoLockSection from "./AutoLockSection";
 import EncryptionSection from "./EncryptionSection";
+import LanguageSection from "./LanguageSection";
 import ClipboardSection from "./ClipboardSection";
 import BreachEmailSection from "./BreachEmailSection";
 import PasskeysSection from "./PasskeysSection";
 import "./SecurityPage.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "settings");
 
 interface TwoFactorStatus {
   enabled: boolean;
@@ -49,8 +53,8 @@ interface SessionRow {
 }
 
 const deviceLabel = (session: SessionRow) => {
-  const name = browserAndOs(session.userAgent) || "Browser";
-  return session.kind === "extension" ? `Browser extension · ${name}` : name;
+  const name = browserAndOs(session.userAgent) || t("browser");
+  return session.kind === "extension" ? t("browserExtension2", { name }) : name;
 };
 
 const deviceIcon = (session: SessionRow) => {
@@ -64,7 +68,7 @@ const errorText = (err: any, fallback: string) => err?.message || fallback;
 const RecoveryCodes = ({ codes }: { codes: string[] }) => {
   const text = codes.join("\n");
   const download = () => {
-    const url = URL.createObjectURL(new Blob([`2keevo recovery codes\n\n${text}\n`], { type: "text/plain" }));
+    const url = URL.createObjectURL(new Blob([t("recoveryCodesFile", { codes: text })], { type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "2keevo-recovery-codes.txt";
@@ -75,9 +79,7 @@ const RecoveryCodes = ({ codes }: { codes: string[] }) => {
   return (
     <div className="recovery-codes">
       <p>
-        Each code signs you in once if you lose your phone. Keep them outside 2keevo, on paper
-        or in another safe place: if you are locked out, you can't open 2keevo to read them.
-        They will not be shown again.
+        {t("eachCodeSignsYouIn")}
       </p>
       <ul>
         {codes.map((code) => (
@@ -85,9 +87,9 @@ const RecoveryCodes = ({ codes }: { codes: string[] }) => {
         ))}
       </ul>
       <div className="recovery-codes-actions">
-        <Typography.Text copyable={{ text, tooltips: ["Copy all", "Copied"] }}>Copy</Typography.Text>
+        <Typography.Text copyable={{ text, tooltips: [t("copyAll"), t("copied")] }}>{t("copy")}</Typography.Text>
         <Button size="small" onClick={download}>
-          Download .txt
+          {t("downloadTxt")}
         </Button>
       </div>
     </div>
@@ -113,7 +115,7 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
     fetcherPost("/api/auth/2fa/setup", {})
       .then(setSetup)
       .catch((err) => {
-        message.error(errorText(err, "Could not start the setup"));
+        message.error(errorText(err, t("couldNotStartTheSetup")));
         onClose(false);
       });
     // onClose is recreated by the parent on every render.
@@ -127,7 +129,7 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
       const data = await fetcherPost("/api/auth/2fa/enable", { code: value });
       setCodes(data.recoveryCodes);
     } catch (err) {
-      message.error(errorText(err, "That code is not valid"));
+      message.error(errorText(err, t("thatCodeIsNotValid")));
       setCode("");
     } finally {
       setBusy(false);
@@ -138,18 +140,18 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
     return (
       <Modal
         open={open}
-        title="Save your recovery codes"
+        title={t("saveYourRecoveryCodes")}
         closable={false}
         maskClosable={false}
         footer={
           <Button type="primary" disabled={!saved} onClick={() => onClose(true)}>
-            Done
+            {t("done")}
           </Button>
         }
       >
         <RecoveryCodes codes={codes} />
         <Checkbox checked={saved} onChange={(event) => setSaved(event.target.checked)}>
-          I saved my recovery codes
+          {t("iSavedMyRecoveryCodes")}
         </Checkbox>
       </Modal>
     );
@@ -158,9 +160,9 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
   return (
     <Modal
       open={open}
-      title="Turn on two-factor authentication"
+      title={t("turnOnTwoFactorAuthentication")}
       onCancel={() => onClose(false)}
-      okText="Turn on"
+      okText={t("turnOn")}
       okButtonProps={{ disabled: code.length !== 6, loading: busy }}
       onOk={() => enable()}
     >
@@ -174,20 +176,19 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
             <span className="enable-2fa-num">1</span>
             <div className="enable-2fa-body">
               <p>
-                Scan this QR code with an authenticator app, such as Google Authenticator, 1Password,
-                Authy or Microsoft Authenticator.
+                {t("scanThisQrCodeWith")}
               </p>
               <div className="enable-2fa-qr">
                 <QRCode value={setup.otpauthUrl} size={168} bordered={false} />
               </div>
               <div className="enable-2fa-secret">
-                <span className="enable-2fa-secret-label">Can't scan it? Enter this key instead:</span>
+                <span className="enable-2fa-secret-label">{t("cantScanItEnterThis")}</span>
                 <div className="enable-2fa-secret-row">
                   <code className="mono">{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
                   <Button
                     type="text"
                     size="small"
-                    aria-label="Copy key"
+                    aria-label={t("copyKey")}
                     icon={secretCopied ? <CheckOutlined /> : <CopyOutlined />}
                     onClick={() =>
                       navigator.clipboard
@@ -196,10 +197,10 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
                           setSecretCopied(true);
                           setTimeout(() => setSecretCopied(false), 2000);
                         })
-                        .catch(() => message.error("Couldn't copy. Select the key and copy it by hand."))
+                        .catch(() => message.error(t("couldntCopySelectTheKey")))
                     }
                   >
-                    {secretCopied ? "Copied" : "Copy"}
+                    {secretCopied ? t("copied") : t("copy")}
                   </Button>
                 </div>
               </div>
@@ -208,7 +209,7 @@ const EnableModal = ({ open, onClose }: { open: boolean; onClose: (changed: bool
           <section className="enable-2fa-step">
             <span className="enable-2fa-num">2</span>
             <div className="enable-2fa-body">
-              <p>Enter the 6-digit code the app shows.</p>
+              <p>{t("enterThe6DigitCode")}</p>
               <Input.OTP
                 className="enable-2fa-otp"
                 length={6}
@@ -253,14 +254,14 @@ const CodeModal = ({
     try {
       if (mode === "disable") {
         await fetcherPost("/api/auth/2fa/disable", { password: await passwordProof(password), code });
-        message.success("Two-factor authentication is off");
+        message.success(t("twoFactorAuthenticationIsOff"));
         onClose(true);
       } else {
         const data = await fetcherPost("/api/auth/2fa/recovery-codes", { code });
         setCodes(data.recoveryCodes);
       }
     } catch (err) {
-      message.error(errorText(err, "That code is not valid"));
+      message.error(errorText(err, t("thatCodeIsNotValid")));
     } finally {
       setBusy(false);
     }
@@ -270,16 +271,16 @@ const CodeModal = ({
     return (
       <Modal
         open
-        title="New recovery codes"
+        title={t("newRecoveryCodes")}
         closable={false}
         maskClosable={false}
         footer={
           <Button type="primary" onClick={() => onClose(true)}>
-            Done
+            {t("done")}
           </Button>
         }
       >
-        <p>Your old recovery codes no longer work.</p>
+        <p>{t("yourOldRecoveryCodesNo")}</p>
         <RecoveryCodes codes={codes} />
       </Modal>
     );
@@ -288,9 +289,9 @@ const CodeModal = ({
   return (
     <Modal
       open={!!mode}
-      title={mode === "disable" ? "Turn off two-factor authentication" : "Get new recovery codes"}
+      title={mode === "disable" ? t("turnOffTwoFactorAuthentication") : t("getNewRecoveryCodes")}
       onCancel={() => onClose(false)}
-      okText={mode === "disable" ? "Turn off" : "Get new codes"}
+      okText={mode === "disable" ? t("turnOff") : t("getNewCodes")}
       okButtonProps={{
         danger: mode === "disable",
         loading: busy,
@@ -301,8 +302,8 @@ const CodeModal = ({
       <div className="code-modal">
         {mode === "disable" && (
           <>
-            <p>Your account will be protected by your password only.</p>
-            <label htmlFor="disable-2fa-password">Password</label>
+            <p>{t("yourAccountWillBeProtected")}</p>
+            <label htmlFor="disable-2fa-password">{t("password")}</label>
             <Input.Password
               id="disable-2fa-password"
               value={password}
@@ -311,7 +312,7 @@ const CodeModal = ({
             />
           </>
         )}
-        <label htmlFor="code-modal-code">Code from your authenticator app, or a recovery code</label>
+        <label htmlFor="code-modal-code">{t("codeFromYourAuthenticatorApp")}</label>
         <Input
           id="code-modal-code"
           value={code}
@@ -346,7 +347,7 @@ const SecurityPage = () => {
         setStore({ me: { ...me, twoFactorEnabled: nextStatus.enabled } });
       }
     } catch (err) {
-      message.error(errorText(err, "Could not load security settings"));
+      message.error(errorText(err, t("couldNotLoadSecuritySettings")));
     }
   }, [me, setStore]);
 
@@ -358,15 +359,15 @@ const SecurityPage = () => {
 
   const revoke = (session: SessionRow) => {
     Modal.confirm({
-      title: `Sign out ${deviceLabel(session)}?`,
-      okText: "Sign out",
+      title: t("signOut", { value: deviceLabel(session) }),
+      okText: t("signOut2"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherDelete(`/api/auth/sessions/${session.id}`);
           setSessions((rows) => rows?.filter((row) => row.id !== session.id) || null);
         } catch (err) {
-          message.error(errorText(err, "Could not sign out that device"));
+          message.error(errorText(err, t("couldNotSignOutThat")));
         }
       },
     });
@@ -374,16 +375,16 @@ const SecurityPage = () => {
 
   const revokeOthers = () => {
     Modal.confirm({
-      title: "Sign out all other devices?",
-      content: "Every browser and extension except this one will need to sign in again.",
-      okText: "Sign out others",
+      title: t("signOutAllOtherDevices"),
+      content: t("everyBrowserAndExtensionExcept"),
+      okText: t("signOutOthers"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherPost("/api/auth/sessions/revoke-others", {});
           setSessions((rows) => rows?.filter((row) => row.current) || null);
         } catch (err) {
-          message.error(errorText(err, "Could not sign out other devices"));
+          message.error(errorText(err, t("couldNotSignOutOther")));
         }
       },
     });
@@ -395,13 +396,13 @@ const SecurityPage = () => {
     <div className="manage-page security-page">
       <div className="manage-head">
         <div>
-          <h1>Security</h1>
-          <p>Passkeys, a second sign-in step, and where you are signed in.</p>
+          <h1>{t("security")}</h1>
+          <p>{t("passkeysASecondSignIn")}</p>
         </div>
       </div>
 
       <section className="security-section">
-        <h2>Two-factor authentication</h2>
+        <h2>{t("twoFactorAuthentication")}</h2>
         {!status ? (
           <div className="security-loading">
             <Spin />
@@ -414,26 +415,26 @@ const SecurityPage = () => {
               </span>
               <div className="manage-main">
                 <strong>
-                  Authenticator app{" "}
-                  {status.enabled ? <Tag color="green">On</Tag> : <Tag>Off</Tag>}
+                  {t("authenticatorApp")}{" "}
+                  {status.enabled ? <Tag color="green">{t("on2")}</Tag> : <Tag>{t("off2")}</Tag>}
                 </strong>
                 <span>
                   {status.enabled
-                    ? `A code from your app is needed when you sign in on a new device. ${status.recoveryCodesLeft} recovery ${status.recoveryCodesLeft === 1 ? "code" : "codes"} left.`
-                    : "After your password, also ask for a 6-digit code from an authenticator app."}
+                    ? t("codesLeft", { count: status.recoveryCodesLeft })
+                    : t("afterYourPasswordAlsoAsk")}
                 </span>
               </div>
               <div className="manage-actions">
                 {status.enabled ? (
                   <>
-                    <Button onClick={() => setCodeMode("regenerate")}>New recovery codes</Button>
+                    <Button onClick={() => setCodeMode("regenerate")}>{t("newRecoveryCodes")}</Button>
                     <Button danger onClick={() => setCodeMode("disable")}>
-                      Turn off
+                      {t("turnOff")}
                     </Button>
                   </>
                 ) : (
                   <Button type="primary" onClick={() => setEnableOpen(true)}>
-                    Turn on
+                    {t("turnOn")}
                   </Button>
                 )}
               </div>
@@ -446,6 +447,8 @@ const SecurityPage = () => {
 
       <EncryptionSection />
 
+      <LanguageSection />
+
       <AutoLockSection />
 
       <ClipboardSection />
@@ -454,10 +457,10 @@ const SecurityPage = () => {
 
       <section className="security-section">
         <div className="security-section-head">
-          <h2>Where you're signed in</h2>
+          <h2>{t("whereYoureSignedIn")}</h2>
           {others > 0 && (
             <Button icon={<LogoutOutlined />} onClick={revokeOthers}>
-              Sign out other devices
+              {t("signOutOtherDevices")}
             </Button>
           )}
         </div>
@@ -473,20 +476,20 @@ const SecurityPage = () => {
                 <div className="manage-main">
                   <strong>
                     {deviceLabel(session)}{" "}
-                    {session.current && <Tag color="purple">This device</Tag>}
+                    {session.current && <Tag color="purple">{t("thisDevice")}</Tag>}
                   </strong>
                   <span>
                     {session.current
-                      ? "Active now"
-                      : `Last active ${dayjsExtra(session.lastUsedAt).fromNow()}`}
+                      ? t("activeNow")
+                      : t("lastActive", { value: dayjsExtra(session.lastUsedAt).fromNow() })}
                     {session.ip ? ` · ${session.ip}` : ""}
-                    {` · Signed in ${dayjsExtra(session.createdAt).format("ll")}`}
+                    {t("signedInOn", { date: dayjsExtra(session.createdAt).format("ll") })}
                   </span>
                 </div>
                 <div className="manage-actions">
                   {!session.current && (
                     <Button size="small" onClick={() => revoke(session)}>
-                      Sign out
+                      {t("signOut2")}
                     </Button>
                   )}
                 </div>
@@ -497,13 +500,12 @@ const SecurityPage = () => {
       </section>
 
       <section className="security-section">
-        <h2>Recent account activity</h2>
+        <h2>{t("recentAccountActivity")}</h2>
         <p className="security-section-note">
-          Sign-ins, wrong passwords or codes, and security changes. If you don't recognise
-          something, change your password and sign out other devices.
+          {t("signInsWrongPasswordsOr")}
         </p>
         <div className="manage-card">
-          <ActivityList url="/api/auth/activity" emptyText="No activity yet." />
+          <ActivityList url="/api/auth/activity" emptyText={t("noActivityYet")} />
         </div>
       </section>
 
@@ -512,7 +514,7 @@ const SecurityPage = () => {
         onClose={(changed) => {
           setEnableOpen(false);
           if (changed) {
-            message.success("Two-factor authentication is on. Other devices were signed out.");
+            message.success(t("twoFactorAuthenticationIsOn"));
             load();
           }
         }}

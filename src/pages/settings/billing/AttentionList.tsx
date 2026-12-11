@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import { useBillingStore, type Billing, type BillingCompany } from "../../../store/billingStore";
 import { useVaultStore } from "../../../store/vaultStore";
 import { exportCompanyItems, shareFamilyCollection, waitingForCollection } from "./companyActions";
-import { date, days, daysLeft, FREE_SOON_DAYS, isComplimentary, scrollToId, SOON_DAYS, useBusy } from "./format";
+import { date, days, daysLeft, FREE_SOON_DAYS, isComplimentary, scrollToId, SOON_DAYS, planLabel, plural, useBusy } from "./format";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 type Action = { key: string; label: string; run: () => Promise<unknown>; done?: string; primary?: boolean };
 type Item = { key: string; tone: "warn" | "info"; title: string; text: ReactNode; actions: Action[] };
@@ -35,9 +38,9 @@ const AttentionList = ({
     items.push({
       key: "own-failed",
       tone: "warn",
-      title: `Your ${billing.planName} payment didn't go through`,
-      text: `Everything keeps working until ${date(own.graceEndsAt)} (${days(daysLeft(own.graceEndsAt))}). Update your card to keep ${billing.planName}.`,
-      actions: [{ key: "own-card", label: "Update card", run: () => portal(), primary: true }],
+      title: t("yourPaymentDidntGoThrough", { planName: planLabel(billing.plan, billing.planName) }),
+      text: t("everythingKeepsWorkingUntilUpdate", { value: date(own.graceEndsAt), value2: days(daysLeft(own.graceEndsAt)), planName: planLabel(billing.plan, billing.planName) }),
+      actions: [{ key: "own-card", label: t("updateCard"), run: () => portal(), primary: true }],
     });
   }
   if (own?.live && own.status === "trialing" && !own.paid && daysLeft(own.trialEndsAt) <= SOON_DAYS) {
@@ -45,12 +48,12 @@ const AttentionList = ({
     items.push({
       key: "own-trial",
       tone: "info",
-      title: left ? `Your ${billing.planName} trial ends in ${days(left)}` : `Your ${billing.planName} trial ends today`,
+      title: left ? t("yourTrialEndsIn", { planName: planLabel(billing.plan, billing.planName), value: days(left) }) : t("yourTrialEndsToday", { planName: planLabel(billing.plan, billing.planName) }),
       text: payments
-        ? `Nothing is charged. Subscribe now and the first payment waits until ${date(own.trialEndsAt)}. If you don't, you move to Free and nothing is locked.`
-        : "When it ends you move to Free. Nothing is locked or deleted.",
+        ? t("nothingIsChargedSubscribeNow", { value: date(own.trialEndsAt) })
+        : t("whenItEndsYouMove"),
       actions: payments
-        ? [{ key: "own-sub", label: "Choose a plan", run: async () => scrollToId("billing-plans"), primary: true }]
+        ? [{ key: "own-sub", label: t("chooseAPlan"), run: async () => scrollToId("billing-plans"), primary: true }]
         : [],
     });
   }
@@ -60,12 +63,12 @@ const AttentionList = ({
     items.push({
       key: "own-free",
       tone: "info",
-      title: left ? `Your free ${billing.planName} ends in ${days(left)}` : `Your free ${billing.planName} ends today`,
+      title: left ? t("yourFreeEndsIn", { planName: planLabel(billing.plan, billing.planName), value: days(left) }) : t("yourFreeEndsToday", { planName: planLabel(billing.plan, billing.planName) }),
       text: payments
-        ? `Subscribe now to keep it; the first payment waits until ${date(own!.currentPeriodEnd)}. If you don't, you move to Free and nothing is locked.`
-        : "When it ends you move to Free. Nothing is locked or deleted.",
+        ? t("subscribeNowToKeepIt", { value: date(own!.currentPeriodEnd) })
+        : t("whenItEndsYouMove"),
       actions: payments
-        ? [{ key: "own-free-sub", label: "Choose a plan", run: async () => scrollToId("billing-plans"), primary: true }]
+        ? [{ key: "own-free-sub", label: t("chooseAPlan"), run: async () => scrollToId("billing-plans"), primary: true }]
         : [],
     });
   }
@@ -74,17 +77,15 @@ const AttentionList = ({
     items.push({
       key: `invite-${invite.id}`,
       tone: "info",
-      title: `${invite.organizer} invited you to their Family`,
-      text: `You'd get Premium through their plan and a shared family collection. Your own vault stays private.${
-        invite.expiresAt ? ` Expires ${date(invite.expiresAt)}.` : ""
-      }`,
+      title: t("invitedYouToTheirFamily", { organizer: invite.organizer }),
+      text: t("youdGetPremiumThroughTheir", { value: invite.expiresAt ? ` ${t("expiresOn", { value: date(invite.expiresAt) })}` : "" }),
       actions: [
-        { key: `decline-${invite.id}`, label: "Decline", run: () => familyDecline(invite.id) },
+        { key: `decline-${invite.id}`, label: t("decline"), run: () => familyDecline(invite.id) },
         {
           key: `accept-${invite.id}`,
-          label: "Join",
+          label: t("join"),
           primary: true,
-          done: "Welcome to the family",
+          done: t("welcomeToTheFamily"),
           run: async () => {
             await familyAccept(invite.id);
             refreshVault();
@@ -99,31 +100,31 @@ const AttentionList = ({
     items.push({
       key: "family-ended",
       tone: "warn",
-      title: "Your Family plan has ended",
-      text: "Your family is on the Free plan now. Subscribe to Family to give everyone Premium again.",
-      actions: payments ? [{ key: "family-sub", label: "See Family", run: async () => scrollToId("plan-family"), primary: true }] : [],
+      title: t("yourFamilyPlanHasEnded"),
+      text: t("yourFamilyIsOnThe"),
+      actions: payments ? [{ key: "family-sub", label: t("seeFamily"), run: async () => scrollToId("plan-family"), primary: true }] : [],
     });
   }
   const waiting = waitingForCollection(billing.family);
   if (organizer?.live && waiting.length) {
-    const who = waiting.length === 1 ? waiting[0].email : `${waiting.length} people`;
+    const who = waiting.length === 1 ? waiting[0].email : plural(waiting.length, "person");
     items.push({
       key: "family-share",
       tone: "info",
-      title: `${who} joined your family`,
+      title: t("joinedYourFamily", { who }),
       text: organizer.collection
-        ? "Share the family collection so they can open it."
-        : "Create the family collection to share Wi-Fi, streaming and other logins with them.",
+        ? t("shareTheFamilyCollectionSo")
+        : t("createTheFamilyCollectionTo"),
       actions: [
         organizer.collection
-          ? { key: "family-share", label: "Share collection", primary: true, done: "Family collection shared", run: () => shareFamilyCollection(billing.family) }
+          ? { key: "family-share", label: t("shareCollection"), primary: true, done: t("familyCollectionShared"), run: () => shareFamilyCollection(billing.family) }
           : {
               key: "family-create",
-              label: "Create collection",
+              label: t("createCollection"),
               primary: true,
-              done: "Family collection created",
+              done: t("familyCollectionCreated"),
               run: async () => {
-                await familyCollection({ name: "Family" });
+                await familyCollection({ name: t("family") });
                 refreshVault();
               },
             },
@@ -138,14 +139,14 @@ const AttentionList = ({
       items.push({
         key: `suspended-${company.id}`,
         tone: "warn",
-        title: `${company.name} is suspended`,
+        title: t("isSuspended", { name: company.name }),
         text: company.markedForRemovalAt
-          ? "Unpaid for 90 days: its items may be removed. Export them or subscribe to keep them."
-          : "Its items are hidden from members but kept. Subscribe to reopen it, or export the items.",
+          ? t("unpaidFor90DaysIts")
+          : t("itsItemsAreHiddenFrom"),
         actions: [
-          { key: `export-${company.id}`, label: "Export items", run: () => exportCompanyItems(company) },
+          { key: `export-${company.id}`, label: t("exportItems"), run: () => exportCompanyItems(company) },
           ...(payments
-            ? [{ key: `reopen-${company.id}`, label: "Reopen", primary: true, run: async () => onSubscribeCompany(company) }]
+            ? [{ key: `reopen-${company.id}`, label: t("reopen"), primary: true, run: async () => onSubscribeCompany(company) }]
             : []),
         ],
       });
@@ -153,28 +154,28 @@ const AttentionList = ({
       items.push({
         key: `failed-${company.id}`,
         tone: "warn",
-        title: `${company.name}'s payment didn't go through`,
-        text: `Team keeps working until ${date(team.graceEndsAt)} (${days(daysLeft(team.graceEndsAt))}). Update the card to keep the company open.`,
-        actions: [{ key: `card-${company.id}`, label: "Update card", primary: true, run: () => portal(company.id) }],
+        title: t("sPaymentDidntGoThrough", { name: company.name }),
+        text: t("teamKeepsWorkingUntilUpdate", { value: date(team.graceEndsAt), value2: days(daysLeft(team.graceEndsAt)) }),
+        actions: [{ key: `card-${company.id}`, label: t("updateCard"), primary: true, run: () => portal(company.id) }],
       });
     } else if (team?.status === "trialing" && !team.paid && daysLeft(team.trialEndsAt) <= SOON_DAYS) {
       items.push({
         key: `trial-${company.id}`,
         tone: "info",
-        title: `${company.name}'s Team trial ends in ${days(daysLeft(team.trialEndsAt))}`,
-        text: "Subscribe to keep the company open. Unpaid, it's suspended: items hidden but kept.",
+        title: t("sTeamTrialEndsIn", { name: company.name, value: days(daysLeft(team.trialEndsAt)) }),
+        text: t("subscribeToKeepTheCompany"),
         actions: payments
-          ? [{ key: `sub-${company.id}`, label: "Subscribe", primary: true, run: async () => onSubscribeCompany(company) }]
+          ? [{ key: `sub-${company.id}`, label: t("subscribe"), primary: true, run: async () => onSubscribeCompany(company) }]
           : [],
       });
     } else if (isComplimentary(team) && daysLeft(team!.currentPeriodEnd) <= FREE_SOON_DAYS) {
       items.push({
         key: `free-${company.id}`,
         tone: "info",
-        title: `${company.name}'s free Team ends in ${days(daysLeft(team!.currentPeriodEnd))}`,
-        text: `Subscribe to keep the company open; the first payment waits until ${date(team!.currentPeriodEnd)}. Unpaid, it's suspended: items hidden but kept.`,
+        title: t("sFreeTeamEndsIn", { name: company.name, value: days(daysLeft(team!.currentPeriodEnd)) }),
+        text: t("subscribeToKeepTheCompany2", { value: date(team!.currentPeriodEnd) }),
         actions: payments
-          ? [{ key: `free-sub-${company.id}`, label: "Subscribe", primary: true, run: async () => onSubscribeCompany(company) }]
+          ? [{ key: `free-sub-${company.id}`, label: t("subscribe"), primary: true, run: async () => onSubscribeCompany(company) }]
           : [],
       });
     }
@@ -185,7 +186,7 @@ const AttentionList = ({
   return (
     <section className="billing-section" aria-labelledby="billing-attention">
       <h2 id="billing-attention" className="billing-label">
-        Needs attention
+        {t("needsAttention2")}
       </h2>
       {items.map((item) => (
         <div key={item.key} className={`billing-attention is-${item.tone}`}>

@@ -1,3 +1,9 @@
+
+import i18n from "../../i18n";
+import { formatDateTime } from "../../i18n/format";
+
+const t = i18n.getFixedT(null, "company");
+
 /** A vault recovery request as the API lists it (GET /api/companies/:id/recovery/requests). */
 export interface RecoveryRequestRow {
   id: number;
@@ -20,9 +26,9 @@ export type RequestAction = "approve" | "cancel" | "complete";
 
 /** A vault as requests show it: always with its number (as in the notices), so the right one is recovered. */
 export const requestVaultLabel = (collectionId: number | null, vaults: { id: number; name: string }[]) => {
-  if (!collectionId) return "(deleted vault)";
+  if (!collectionId) return t("deletedVault");
   const name = vaults.find((vault) => vault.id === collectionId)?.name;
-  return !name || name.endsWith(`#${collectionId}`) ? `Encrypted vault #${collectionId}` : `${name} (#${collectionId})`;
+  return !name || name.endsWith(`#${collectionId}`) ? t("encryptedVault", { collectionId }) : t("nameWithNumber", { name, id: collectionId });
 };
 
 /** The request form offers only what the server will accept: recoverable vaults, people with keys. */
@@ -36,7 +42,7 @@ export const requestFormOptions = <V extends { id: number }, P extends { e2eEnab
 });
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  formatDateTime(iso, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
  * What a request shows and which buttons this viewer gets. Approval needs a
@@ -49,17 +55,17 @@ export const requestState = (
   me: { userId: number; isCustodian: boolean; readOnly?: boolean },
   now: Date = new Date()
 ): { label: string; actions: RequestAction[] } => {
-  if (row.status === "completed") return { label: "Completed", actions: [] };
-  if (row.status === "cancelled") return { label: "Cancelled", actions: [] };
+  if (row.status === "completed") return { label: t("completed"), actions: [] };
+  if (row.status === "cancelled") return { label: t("cancelled"), actions: [] };
   // Recovery turned off: the list is history only.
-  if (me.readOnly) return { label: row.status === "pending" ? "Waiting for a second custodian" : "Approved", actions: [] };
+  if (me.readOnly) return { label: row.status === "pending" ? t("waitingForASecondCustodian") : t("approved"), actions: [] };
   const canCancel = me.isCustodian || row.requestedBy === me.userId;
   const cancel: RequestAction[] = canCancel ? ["cancel"] : [];
   if (row.status === "pending") {
     const approve: RequestAction[] = me.isCustodian && row.requestedBy !== me.userId ? ["approve"] : [];
-    return { label: "Waiting for a second custodian", actions: [...approve, ...cancel] };
+    return { label: t("waitingForASecondCustodian"), actions: [...approve, ...cancel] };
   }
   const ready = row.ready || new Date(row.availableAt).getTime() <= now.getTime();
-  if (!ready) return { label: `Approved · ready ${when(row.availableAt)}`, actions: cancel };
-  return { label: "Ready to complete", actions: [...(me.isCustodian ? (["complete"] as RequestAction[]) : []), ...cancel] };
+  if (!ready) return { label: t("approvedReady", { value: when(row.availableAt) }), actions: cancel };
+  return { label: t("readyToComplete"), actions: [...(me.isCustodian ? (["complete"] as RequestAction[]) : []), ...cancel] };
 };

@@ -41,6 +41,7 @@ export const ThemeVariantProvider: React.FC<{ children: ReactNode }> = ({
 export const useThemeVariant = () => {
   const context = useContext(ThemeVariantContext);
   if (!context) {
+      // i18n-ignore: never shown
     throw new Error("useThemeVariant must be used within ThemeVariantProvider");
   }
   return context;

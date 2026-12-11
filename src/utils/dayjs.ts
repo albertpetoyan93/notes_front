@@ -1,4 +1,6 @@
 import dayjs from "dayjs";
+// Loaded here, switched on by applyLanguage().
+import "dayjs/locale/fr";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
 import customParseFormat from "dayjs/plugin/customParseFormat";

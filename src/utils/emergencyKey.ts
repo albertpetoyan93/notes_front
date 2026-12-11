@@ -81,8 +81,10 @@ const pass = async (): Promise<"again" | "done"> => {
   for (const collection of tasks.collections) {
     try {
       let name: string | null = null;
-      if (!collection.encName) name = collection.name || "Collection";
-      else if (collection.nameKey === "user") name = await openCollectionName(keys.userKey, collection.id, "user", collection.encName);
+      if (!collection.encName) {
+        // i18n-ignore: stored and sealed for the contact, whatever language the owner uses
+        name = collection.name || "Collection";
+      } else if (collection.nameKey === "user") name = await openCollectionName(keys.userKey, collection.id, "user", collection.encName);
       // A name under a vault key: left out (the contact sees "A collection").
       if (name !== null) {
         collections.push({ collectionId: collection.id, encName: await sealNameForEmergency(ek, collection.id, version, name) });

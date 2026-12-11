@@ -6,6 +6,9 @@ import { leakCounts } from "../utils/breachCheck";
 import { categoryKey } from "../utils/noteCategory";
 import { noteFields } from "../utils/noteFields";
 import { forgetBreachCache } from "../utils/vaultItems";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 // Leak lists grow, so everything is checked again after a week.
 const RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -77,9 +80,10 @@ const useBreachCheck = (summary: Note[], active: boolean, onSaved: () => void) =
         onSaved();
       } catch (checkError: any) {
         setError(
+          // i18n-ignore: the browser's own error text
           checkError?.message?.includes("Failed to fetch")
-            ? "Could not reach the leak check service. Check your connection and try again."
-            : checkError?.message || "The leak check did not finish."
+            ? t("couldNotReachTheLeak")
+            : checkError?.message || t("theLeakCheckDidNot")
         );
       } finally {
         setRunning(false);

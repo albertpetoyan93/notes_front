@@ -13,6 +13,10 @@ import dayjsExtra from "../../utils/dayjs";
 import { categoryLabel } from "../../utils/noteCategory";
 import { isSecretField, maskValue, noteBody, noteFields, type NoteField } from "../../utils/noteFields";
 import "./VersionHistory.scss";
+import i18n from "../../i18n";
+import { changeLabel, fieldLabel } from "../../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "items");
 
 interface VersionRow {
   id: number;
@@ -51,7 +55,7 @@ const VersionHistory = ({
       setVersions(await openVersions(note, await fetcherGet(`/api/notes/${note.id}/versions`)));
       setError("");
     } catch (loadError: any) {
-      setError(loadError?.message || "Could not load the history");
+      setError(loadError?.message || t("couldNotLoadTheHistory"));
     }
   }, [note]);
 
@@ -62,7 +66,7 @@ const VersionHistory = ({
   const openVersion = async (row: VersionRow) => {
     // A version that couldn't be opened here (or an old readable one) has nothing to show or restore.
     if (!canOpenVersion(row as never)) {
-      message.error("This version can't be opened.");
+      message.error(t("thisVersionCantBeOpened"));
       return;
     }
     setLoadingId(row.id);
@@ -71,7 +75,7 @@ const VersionHistory = ({
       setOpen(row as unknown as VersionDetail);
       setShown(new Set());
     } catch (openError: any) {
-      message.error(openError?.message || "Could not open that version");
+      message.error(openError?.message || t("couldNotOpenThatVersion"));
     } finally {
       setLoadingId(null);
     }
@@ -79,11 +83,11 @@ const VersionHistory = ({
 
   const restore = (version: VersionDetail) =>
     Modal.confirm({
-      title: "Restore this version?",
-      content: `"${note.title}" goes back to how it was on ${when(version.createdAt).format(
+      title: t("restoreThisVersion"),
+      content: t("goesBackToHowIt", { title: note.title, value: when(version.createdAt).format(
         "D MMM YYYY, HH:mm"
-      )}. The current version stays in the history, so you can undo this.`,
-      okText: "Restore",
+      ) }),
+      okText: t("restore"),
       onOk: async () => {
         try {
           // Saved like an edit, sealed here: the server can't read the version.
@@ -93,12 +97,12 @@ const VersionHistory = ({
             tags: version.tags,
             category: version.category as Note["category"],
           });
-          message.success("Version restored");
+          message.success(t("versionRestored"));
           setOpen(null);
           await load();
           onRestored();
         } catch (restoreError: any) {
-          message.error(restoreError?.message || "Could not restore that version");
+          message.error(restoreError?.message || t("couldNotRestoreThatVersion"));
         }
       },
     });
@@ -124,19 +128,19 @@ const VersionHistory = ({
     return (
       <div className="version-detail">
         <Button type="text" icon={<LeftOutlined />} onClick={() => setOpen(null)}>
-          All versions
+          {t("allVersions")}
         </Button>
         <div className="version-detail-head">
           <strong>{when(open.createdAt).format("D MMM YYYY, HH:mm")}</strong>
           <span>
-            {open.changedBy ? `Saved by ${open.changedBy.name}` : "Before history was kept"}
-            {isCurrent ? " · current version" : ""}
+            {open.changedBy ? t("savedBy", { name: open.changedBy.name }) : t("beforeHistoryWasKept")}
+            {isCurrent ? t("currentVersion") : ""}
           </span>
         </div>
 
         <dl className="version-fields">
           <div className={open.title !== note.title ? "is-changed" : undefined}>
-            <dt>Name</dt>
+            <dt>{t("name")}</dt>
             <dd>{open.title}</dd>
           </div>
           {fields.map((field, index) => {
@@ -144,16 +148,16 @@ const VersionHistory = ({
             const hidden = secret && !shown.has(index);
             return (
               <div key={`${field.label}-${index}`} className={changed(field) ? "is-changed" : undefined}>
-                <dt>{field.label}</dt>
+                <dt>{fieldLabel(field.label)}</dt>
                 <dd className={secret ? "mono" : undefined}>
                   {hidden ? maskValue(field, field.value) : field.value}
                   {secret && (
-                    <Tooltip title={hidden ? "Show" : "Hide"}>
+                    <Tooltip title={hidden ? t("show2") : t("hide2")}>
                       <Button
                         type="text"
                         size="small"
                         className="icon-btn"
-                        aria-label={hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+                        aria-label={hidden ? t("show", { label: fieldLabel(field.label) }) : t("hide", { label: fieldLabel(field.label) })}
                         icon={hidden ? <EyeOutlined /> : <EyeInvisibleOutlined />}
                         onClick={() =>
                           setShown((set) => {
@@ -172,28 +176,28 @@ const VersionHistory = ({
           })}
           {body && (
             <div className={body !== noteBody(note) ? "is-changed" : undefined}>
-              <dt>Notes</dt>
+              <dt>{t("notes")}</dt>
               <dd className="version-body">{body}</dd>
             </div>
           )}
           <div>
-            <dt>Category</dt>
+            <dt>{t("category")}</dt>
             <dd>{categoryLabel(open.category)}</dd>
           </div>
           {(open.tags || []).length > 0 && (
             <div>
-              <dt>Tags</dt>
+              <dt>{t("tags")}</dt>
               <dd>{open.tags.map((tag) => `#${tag}`).join(" ")}</dd>
             </div>
           )}
         </dl>
         <p className="version-legend">
-          <span className="version-swatch" /> Different from the item now
+          <span className="version-swatch" />{" "}{t("differentFromTheItemNow")}
         </p>
 
         {!isCurrent && (
           <Button type="primary" icon={<RollbackOutlined />} onClick={() => restore(open)} block>
-            Restore this version
+            {t("restoreThisVersion2")}
           </Button>
         )}
       </div>
@@ -204,7 +208,7 @@ const VersionHistory = ({
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="No saved versions yet. Each time this item is saved, its previous state is kept here."
+        description={t("noSavedVersionsYetEach")}
       />
     );
   }
@@ -212,8 +216,7 @@ const VersionHistory = ({
   return (
     <div className="version-history">
       <p className="version-intro">
-        Each save is kept here, so a mistaken change can be undone. The last 50 versions, for up
-        to a year.
+        {t("eachSaveIsKeptHere")}
       </p>
       <ol className="version-list">
         {versions.map((row) => (
@@ -230,16 +233,16 @@ const VersionHistory = ({
                   <Tooltip title={when(row.createdAt).format("D MMM YYYY, HH:mm")}>
                     <strong>{when(row.createdAt).fromNow()}</strong>
                   </Tooltip>
-                  {row.current && <Tag color="purple">Current</Tag>}
+                  {row.current && <Tag color="purple">{t("current")}</Tag>}
                 </span>
                 <span className="version-who">
-                  {row.changedBy ? row.changedBy.name : "Before history was kept"}
+                  {row.changedBy ? row.changedBy.name : t("beforeHistoryWasKept")}
                 </span>
                 {row.changes.length > 0 && (
                   <span className="version-changes">
                     {row.changes.map((change) => (
                       <span key={change} className="version-change">
-                        {change}
+                        {changeLabel(change)}
                       </span>
                     ))}
                   </span>

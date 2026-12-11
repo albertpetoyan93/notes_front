@@ -37,6 +37,9 @@ import type { Note } from "../store/noteStore";
 import { categoryKey } from "./noteCategory";
 import { noteBody, noteFields } from "./noteFields";
 import { isSecretField } from "./secretField";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 /** How someone other than the owner opens an item: a shared key, or a collection's. */
 interface KeyPaths {
@@ -69,13 +72,13 @@ export const e2eActive = () => !!useAuthStore.getState().me?.e2eEnabled && !!use
 
 const userKey = () => {
   const keys = useKeyStore.getState().keys;
-  if (!keys) throw new Error("Your vault is locked. Unlock it and try again.");
+  if (!keys) throw new Error(t("yourVaultIsLockedUnlock"));
   return keys.userKey;
 };
 
 const openKeys = () => {
   const keys = useKeyStore.getState().keys;
-  if (!keys) throw new Error("Your vault is locked. Unlock it and try again.");
+  if (!keys) throw new Error(t("yourVaultIsLockedUnlock"));
   return keys;
 };
 
@@ -85,7 +88,7 @@ export const collectionKeyFor = async (collectionId: number, keyVersion: number,
   const name = `${collectionId}:${keyVersion}`;
   const cached = collectionKeys.get(name);
   if (cached) return cached;
-  if (!sealed) throw new Error("You don't have this collection's key yet.");
+  if (!sealed) throw new Error(t("youDontHaveThisCollections"));
   const keys = openKeys();
   const key = await openCollectionKey(keys.privateKey, keys.publicKey, collectionId, keyVersion, sealed);
   collectionKeys.set(name, key);
@@ -116,7 +119,7 @@ const keyFor = async (note: { e2eId?: string | null; itemKey?: string | null; e2
       }
     }
   }
-  if (!key) throw new NoKeyError("No key for this item yet.");
+  if (!key) throw new NoKeyError(t("noKeyForThisItem"));
   itemKeys.set(e2eId, key);
   return key;
 };
@@ -165,10 +168,10 @@ export const openNote = async <T extends Partial<RawNote>>(note: T): Promise<T> 
     // Access is there but the key isn't yet: an owner's or admin's browser hands it over.
     const awaitingKey = e2eOn && error instanceof NoKeyError;
     const title = !e2eOn
-      ? "Turn on end-to-end encryption to open this item"
+      ? t("turnOnEndToEnd")
       : awaitingKey
-        ? "Waiting for an owner or admin to give you access"
-        : "Item can't be opened";
+        ? t("waitingForAnOwnerOr")
+        : t("itemCantBeOpened");
     return { ...note, title, content: { mainContent: "", customFields: [], decryptionFailed: true, awaitingKey } };
   }
 };
@@ -194,6 +197,7 @@ export const sealCreate = async (note: Partial<Note>, { work = false }: { work?:
   const payload = payloadOf(note);
   const { sealed, key } = await sealNewItem(userKey(), payload);
   itemKeys.set(sealed.e2eId, key);
+  // i18n-ignore: stored, translated by changeLabel
   const version = await sealVersion(key, sealed.e2eId, { ...versionStateOf(payload), changes: ["Created"] });
   const { itemKey: _creatorCopy, ...sealedWork } = sealed;
   return { ...withoutSealedFields(note), category: payload.category, e2e: work ? sealedWork : sealed, version };
@@ -209,7 +213,7 @@ export const sealUpdate = async (current: RawNote, changes: Partial<Note>) => {
   const touched = SEALED_FIELDS.some((field) => changes[field] !== undefined) || changes.category !== undefined;
   if (!touched) return rest;
   // Sealing over what couldn't be opened would replace the real data with the placeholder.
-  if (current.content?.decryptionFailed) throw new Error("This item can't be opened, so it can't be changed.");
+  if (current.content?.decryptionFailed) throw new Error(t("thisItemCantBeOpened"));
   const before = payloadOf(current);
   // Saved passkeys (with private keys) live in the sealed content: kept unless removed on purpose.
   const after = payloadOf({
@@ -253,7 +257,7 @@ export const openVersions = async <T extends OpenedVersion>(note: Partial<RawNot
       try {
         return { ...version, ...(await openVersion(key, String(note.e2eId), version.encData)) };
       } catch {
-        return { ...version, title: "Version can't be opened", changes: [] };
+        return { ...version, title: t("versionCantBeOpened"), changes: [] };
       }
     })
   );
@@ -366,7 +370,7 @@ interface NamedCollection {
 }
 
 /** The name the screens show for a collection: its own, or the one opened here. */
-export const collectionName = (id: number, name?: string) => name || collectionNames.get(id) || "Collection";
+export const collectionName = (id: number, name?: string) => name || collectionNames.get(id) || t("collectionWord");
 
 /**
  * Collections from the API with their names opened: encrypted with the
@@ -387,7 +391,7 @@ export const openCollectionNames = async <T extends NamedCollection>(list: T[]):
       } catch {
         // Not openable here (no key yet, or no access): its number tells vaults apart and
         // matches what recovery notices say ("vault #id").
-        return { ...collection, name: `Encrypted vault #${collection.id}`, nameLocked: true };
+        return { ...collection, name: t("encryptedVault", { id: collection.id }), nameLocked: true };
       }
     })
   );
@@ -475,7 +479,7 @@ export const fulfillNeeds = async (needs: KeyNeeds) => {
   for (const need of needs.items || []) {
     const collectionKey =
       made.get(need.collectionId) || collectionKeys.get(`${need.collectionId}:${need.keyVersion}`);
-    if (!collectionKey) throw new Error("A collection key is missing. Try again.");
+    if (!collectionKey) throw new Error(t("aCollectionKeyIsMissing"));
     const itemKey = await keyForId(need.noteId, need.e2eId);
     items.push({
       noteId: need.noteId,

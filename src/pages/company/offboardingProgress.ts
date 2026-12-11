@@ -1,3 +1,8 @@
+
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "company");
+
 export type TaskStatus = "pending" | "in_progress" | "done" | "not_required" | "failed";
 export type TaskCounts = Record<TaskStatus, number>;
 
@@ -13,7 +18,7 @@ export const offboardingProgress = (counts: TaskCounts, keysRotated: boolean) =>
   const percent = total === 0 ? 100 : Math.round((finished / total) * 100);
   const open = counts.pending + counts.in_progress;
 
-  if (counts.failed > 0) return { percent, label: `${counts.failed} failed`, complete: false, keys: null };
-  if (open > 0) return { percent, label: `${open} to do`, complete: false, keys: null };
-  return { percent, label: "Complete", complete: true, keys: keysRotated ? "Keys replaced" : "Keys being replaced" };
+  if (counts.failed > 0) return { percent, label: t("failed2", { failed: counts.failed }), complete: false, keys: null };
+  if (open > 0) return { percent, label: t("toDo2", { open }), complete: false, keys: null };
+  return { percent, label: t("complete"), complete: true, keys: keysRotated ? t("keysReplaced") : t("keysBeingReplaced") };
 };

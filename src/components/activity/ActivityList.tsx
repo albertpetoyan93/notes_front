@@ -5,6 +5,7 @@ import { useAuthStore } from "../../store/authStore";
 import {
   type ActivityEvent,
   type ActivityPage,
+  actorLabel,
   describeActivity,
   isNotableActivity,
 } from "../../utils/activity";
@@ -12,12 +13,15 @@ import dayjsExtra from "../../utils/dayjs";
 import { browserAndOs } from "../../utils/device";
 import { knownTitle } from "../../utils/itemTitles";
 import "./ActivityList.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 // A page of the audit log with "Show older". `url` may already carry filters.
 const ActivityList = ({
   url,
   withTitle = true,
-  emptyText = "Nothing has happened here yet.",
+  emptyText = t("nothingHasHappenedHereYet"),
 }: {
   url: string;
   withTitle?: boolean;
@@ -57,7 +61,7 @@ const ActivityList = ({
         setNext(page.next);
       })
       .catch((err) => {
-        if (!cancelled) setError(err?.message || "Could not load the activity");
+        if (!cancelled) setError(err?.message || t("couldNotLoadTheActivity"));
       });
     return () => {
       cancelled = true;
@@ -72,7 +76,7 @@ const ActivityList = ({
       setEvents((current) => [...(current || []), ...page.events]);
       setNext(page.next);
     } catch (err: any) {
-      setError(err?.message || "Could not load the activity");
+      setError(err?.message || t("couldNotLoadTheActivity"));
     } finally {
       setLoadingMore(false);
     }
@@ -95,8 +99,7 @@ const ActivityList = ({
       <ol className="activity-list">
         {events.map((event) => {
           const when = dayjsExtra(event.createdAt);
-          const who =
-            event.actorId && event.actorId === me?.id ? "You" : event.actorName || "Someone";
+          const who = actorLabel(event, me?.id);
           const device = [browserAndOs(event.userAgent), event.ip].filter(Boolean).join(" · ");
           return (
             <li
@@ -122,7 +125,7 @@ const ActivityList = ({
       {next && (
         <div className="activity-more">
           <Button onClick={loadMore} loading={loadingMore}>
-            Show older
+            {t("showOlder")}
           </Button>
         </div>
       )}

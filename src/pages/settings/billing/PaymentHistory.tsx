@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { fetcherGet } from "../../../configs/axios";
 import type { Billing } from "../../../store/billingStore";
 import { date, money, type Currency } from "./format";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 export interface PaymentItem {
   id: number;
@@ -21,20 +24,34 @@ export interface PaymentItem {
   periodEnd: string | null;
 }
 
-const PLAN_NAMES: Record<string, string> = { premium: "Premium", family: "Family", team: "Team" };
+const PLAN_NAMES: Record<string, string> = { get premium() {
+    return t("premium");
+  }, get family() {
+    return t("family");
+  }, get team() {
+    return t("team2");
+  } };
 
 const STATUS: Record<PaymentItem["status"], { label: string; color?: string }> = {
-  paid: { label: "Paid", color: "green" },
-  refunded: { label: "Refunded" },
-  partially_refunded: { label: "Partly refunded", color: "gold" },
-  failed: { label: "Failed", color: "red" },
+  paid: { get label() {
+    return t("paid");
+  }, color: "green" },
+  refunded: { get label() {
+    return t("refunded");
+  } },
+  partially_refunded: { get label() {
+    return t("partlyRefunded");
+  }, color: "gold" },
+  failed: { get label() {
+    return t("failed");
+  }, color: "red" },
 };
 
 const currencyOf = (code: string): Currency => (code === "eur" ? "eur" : "usd");
 
 /** "Premium · monthly" */
 const what = (p: PaymentItem) =>
-  [p.plan ? PLAN_NAMES[p.plan] || p.plan : "2keevo", p.interval === "year" ? "yearly" : p.interval === "month" ? "monthly" : null]
+  [p.plan ? PLAN_NAMES[p.plan] || p.plan : "2keevo", p.interval === "year" ? t("intervalYearly") : p.interval === "month" ? t("intervalMonthly") : null]
     .filter(Boolean)
     .join(" · ");
 
@@ -67,16 +84,16 @@ const PaymentHistory = ({ billing, companyId }: { billing: Billing; companyId: n
     <section id="billing-payments" className="billing-section" aria-labelledby="billing-payments-title">
       <div className="billing-section-head">
         <h2 id="billing-payments-title" className="billing-label">
-          Payment history
+          {t("paymentHistory")}
         </h2>
       </div>
 
       {failed ? (
-        <p className="billing-hint">Couldn't load payments. Try again in a moment.</p>
+        <p className="billing-hint">{t("couldntLoadPaymentsTryAgain")}</p>
       ) : !rows ? (
         <Spin size="small" />
       ) : rows.length === 0 ? (
-        <p className="billing-hint">No payments yet.</p>
+        <p className="billing-hint">{t("noPaymentsYet")}</p>
       ) : (
         <ul className="payment-list">
           {rows.map((p) => {
@@ -94,24 +111,24 @@ const PaymentHistory = ({ billing, companyId }: { billing: Billing; companyId: n
                         · {date(p.periodStart)} – {date(p.periodEnd)}
                       </span>
                     )}
-                    {p.promoCode && <span className="payment-period"> · code {p.promoCode}</span>}
+                    {p.promoCode && <span className="payment-period">{" "}{t("code", { promoCode: p.promoCode })}</span>}
                   </span>
                 </div>
                 <div className="payment-side">
                   <span className="payment-amount">
                     {money(p.amountCents, currency)}
                     {p.refundedCents > 0 && p.status !== "refunded" && (
-                      <span className="payment-period"> ({money(p.refundedCents, currency)} refunded)</span>
+                      <span className="payment-period">{" "}{t("refunded2", { value: money(p.refundedCents, currency) })}</span>
                     )}
                   </span>
                   <Tag color={status.color}>{status.label}</Tag>
                   {p.invoicePdf ? (
                     <a href={p.invoicePdf} target="_blank" rel="noreferrer" className="payment-invoice">
-                      Invoice PDF
+                      {t("invoicePdf")}
                     </a>
                   ) : p.hostedInvoiceUrl ? (
                     <a href={p.hostedInvoiceUrl} target="_blank" rel="noreferrer" className="payment-invoice">
-                      Invoice
+                      {t("invoice")}
                     </a>
                   ) : null}
                 </div>

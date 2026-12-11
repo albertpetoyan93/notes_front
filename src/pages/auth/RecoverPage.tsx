@@ -5,6 +5,9 @@ import { fetcherPost } from "../../configs/axios";
 import { openWithRecovery, recoveryProof, relockForPassword } from "../../crypto/account";
 import { masterPasswordProblems } from "../../utils/masterPassword";
 import { AuthFrame } from "./AuthPanel";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 interface Values {
   email: string;
@@ -25,12 +28,12 @@ const RecoverPage = () => {
     setError("");
     try {
       const problems = await masterPasswordProblems(values.password);
-      if (problems.length) throw new Error(`Your new master password needs ${problems.join(", and ")}.`);
+      if (problems.length) throw new Error(t("yourNewMasterPasswordNeeds", { value: problems.join(t("needJoin")) }));
       let proof: string;
       try {
         proof = await recoveryProof(values.recoveryKey);
       } catch {
-        throw new Error("That recovery key isn't complete: it has 8 groups of 4 characters.");
+        throw new Error(t("thatRecoveryKeyIsntComplete"));
       }
       const { recoveryProtectedUserKey } = await fetcherPost("/api/auth/e2e/recover", {
         email: values.email,
@@ -43,10 +46,10 @@ const RecoverPage = () => {
         recoveryAuth: proof,
         ...relocked,
       });
-      message.success("Your master password was reset. Sign in with it now.");
+      message.success(t("yourMasterPasswordWasReset"));
       navigate("/auth/login");
     } catch (recoverError: any) {
-      setError(recoverError?.message || "Could not use that recovery key.");
+      setError(recoverError?.message || t("couldNotUseThatRecovery"));
     } finally {
       setBusy(false);
     }
@@ -54,52 +57,51 @@ const RecoverPage = () => {
 
   return (
     <AuthFrame>
-      <h1 className="auth-title">Use your recovery key</h1>
+      <h1 className="auth-title">{t("useYourRecoveryKey2")}</h1>
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
         <p className="auth-note">
-          Forgot your master password? Your recovery key opens your vault here, in this browser,
-          and you choose a new master password. Nothing is lost.
+          {t("forgotYourMasterPasswordYour")}
         </p>
         <Form.Item
           name="email"
-          label="Email address"
+          label={t("emailAddress")}
           rules={[
-            { required: true, message: "Please enter your email" },
-            { type: "email", message: "Please enter a valid email" },
+            { required: true, message: t("pleaseEnterYourEmail") },
+            { type: "email", message: t("pleaseEnterAValidEmail") },
           ]}
         >
-          <Input placeholder="Email address" autoComplete="username" />
+          <Input placeholder={t("emailAddress")} autoComplete="username" />
         </Form.Item>
         <Form.Item
           name="recoveryKey"
-          label="Recovery key"
-          rules={[{ required: true, message: "Please enter your recovery key" }]}
+          label={t("recoveryKey")}
+          rules={[{ required: true, message: t("pleaseEnterYourRecoveryKey") }]}
         >
-          <Input className="mono" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} />
+          <Input className="mono" placeholder={t("xxxxXxxxXxxxXxxxXxxx")} autoComplete="off" spellCheck={false} />
         </Form.Item>
         <Form.Item
           name="password"
-          label="New master password"
-          rules={[{ required: true, message: "Please choose a master password" }]}
+          label={t("newMasterPassword")}
+          rules={[{ required: true, message: t("pleaseChooseAMasterPassword") }]}
         >
-          <Input.Password placeholder="At least 12 characters" autoComplete="new-password" />
+          <Input.Password placeholder={t("atLeast12Characters")} autoComplete="new-password" />
         </Form.Item>
         <Form.Item
           name="confirmPassword"
-          label="Type it again"
+          label={t("typeItAgain")}
           dependencies={["password"]}
           rules={[
-            { required: true, message: "Please type it again" },
+            { required: true, message: t("pleaseTypeItAgain") },
             ({ getFieldValue }) => ({
               validator(_, value) {
                 return !value || getFieldValue("password") === value
                   ? Promise.resolve()
-                  : Promise.reject(new Error("Passwords do not match"));
+                  : Promise.reject(new Error(t("passwordsDoNotMatch")));
               },
             }),
           ]}
         >
-          <Input.Password placeholder="Type it again" autoComplete="new-password" />
+          <Input.Password placeholder={t("typeItAgain")} autoComplete="new-password" />
         </Form.Item>
         {error && (
           <p className="auth-note" role="alert" style={{ color: "var(--colorError)" }}>
@@ -107,10 +109,10 @@ const RecoverPage = () => {
           </p>
         )}
         <Button className="auth-submit" type="primary" htmlType="submit" loading={busy} block>
-          Reset master password
+          {t("resetMasterPassword")}
         </Button>
         <p className="auth-switch">
-          <NavLink to="/auth/forgot">I don't have my recovery key</NavLink> · <NavLink to="/auth/login">Back to sign in</NavLink>
+          <NavLink to="/auth/forgot">{t("iDontHaveMyRecovery")}</NavLink> · <NavLink to="/auth/login">{t("backToSignIn")}</NavLink>
         </p>
       </Form>
     </AuthFrame>

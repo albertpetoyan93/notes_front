@@ -24,6 +24,9 @@ import PlanCards from "./billing/PlanCards";
 import SubscribeDialog from "./billing/SubscribeDialog";
 import "../company/CompanyPage.scss";
 import "./BillingPage.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 /**
  * Billing for one account at a time, picked at the top: Personal (own plan, plans to start,
@@ -89,7 +92,7 @@ const BillingPage = () => {
       { replace: true },
     );
     if (result === "cancel") {
-      message.info("Checkout cancelled. Nothing was charged.");
+      message.info(t("checkoutCancelledNothingWasCharged"));
       return;
     }
     setActivating(true);
@@ -107,8 +110,8 @@ const BillingPage = () => {
         poll.current = null;
         setActivating(false);
         refreshVault();
-        if (paid) message.success("Payment received. Thank you!");
-        else message.info("Payment received. Your plan will appear here in a moment.");
+        if (paid) message.success(t("paymentReceivedThankYou"));
+        else message.info(t("paymentReceivedYourPlanWill"));
       }
     }, 2000);
   }, [params, setParams, load, refreshVault]);
@@ -166,19 +169,19 @@ const BillingPage = () => {
     <div className="manage-page billing-page">
       <div className="manage-head">
         <div>
-          <h1>Billing</h1>
-          <p>{company ? `${company.name}'s Team plan and payments.` : "Your plan, your family and your payments."}</p>
+          <h1>{t("billing")}</h1>
+          <p>{company ? t("sTeamPlanAndPayments", { name: company.name }) : t("yourPlanYourFamilyAnd")}</p>
         </div>
 
         {companies.length > 0 && (
           <div className="billing-whose">
             <Segmented
               className="billing-whose-switch"
-              aria-label="Billing for"
+              aria-label={t("billingFor")}
               value={scope === null ? "me" : String(scope)}
               onChange={(value) => choose(String(value))}
               options={[
-                { label: "Personal", value: "me", icon: <UserOutlined /> },
+                { label: t("personal"), value: "me", icon: <UserOutlined /> },
                 ...companies.map((c) => ({
                   value: String(c.id),
                   icon: <BankOutlined />,
@@ -186,7 +189,7 @@ const BillingPage = () => {
                     <span className="billing-whose-option">
                       {c.name}
                       {companyNeedsAttention(c) && (
-                        <span className="billing-whose-dot" role="img" aria-label="needs attention" />
+                        <span className="billing-whose-dot" role="img" aria-label={t("needsAttention")} />
                       )}
                     </span>
                   ),
@@ -199,7 +202,7 @@ const BillingPage = () => {
 
       {activating && (
         <div className="billing-activating" role="status">
-          <Spin size="small" /> Confirming your payment with Stripe…
+          <Spin size="small" />{" "}{t("confirmingYourPaymentWithStripe")}
         </div>
       )}
 
@@ -213,9 +216,9 @@ const BillingPage = () => {
         >
           <div className="billing-section-head">
             <h2 id="billing-companies-title" className="billing-label">
-              Team plan
+              {t("teamPlan")}
             </h2>
-            <span className="billing-hint">{teamPrice} per accepted member a month</span>
+            <span className="billing-hint">{t("perAcceptedMemberAMonth", { teamPrice })}</span>
           </div>
           <CompanyCard
             billing={billing}
@@ -241,11 +244,10 @@ const BillingPage = () => {
           {!ownPaid && covered && !showOwnPlans && (
             <div className="billing-card billing-covered">
               <span>
-                You already have Premium features through {joinNames(teamNames(billing))}'s Team. You don't need a plan
-                of your own.
+                {t("youAlreadyHavePremiumFeatures", { value: joinNames(teamNames(billing)) })}
               </span>
               <Button type="link" onClick={() => setShowOwnPlans(true)}>
-                Buy your own plan
+                {t("buyYourOwnPlan")}
               </Button>
             </div>
           )}
@@ -260,15 +262,14 @@ const BillingPage = () => {
             >
               <div className="billing-section-head">
                 <h2 id="billing-companies-title" className="billing-label">
-                  Companies
+                  {t("companies")}
                 </h2>
                 <span className="billing-hint">
-                  Each company has its own Team bill · {teamPrice} per accepted member a month
+                  {t("eachCompanyHasItsOwn", { teamPrice })}
                 </span>
               </div>
               <div className="billing-card billing-empty">
-                You don't manage a company yet. Create one from the vault menu (top left): it gets 14 days of Team free,
-                no card needed, and its plan shows up here.
+                {t("youDontManageACompany")}
               </div>
             </section>
           )}
@@ -282,9 +283,9 @@ const BillingPage = () => {
 
       <p className="billing-footnote">
         {guessCurrency() === "eur"
-          ? "Prices in EUR, VAT included"
-          : `Prices in USD${billing.payments?.tax ? "; tax is added at checkout where it applies" : ""}`}
-        . Encryption, two-factor sign-in and passkeys are on every plan.
+          ? t("pricesInEurVatIncluded")
+          : t("pricesInUsd", { value: billing.payments?.tax ? t("taxSuffix") : "" })}
+        {t("encryptionTwoFactorSignIn")}
       </p>
 
       <SubscribeDialog billing={billing} company={subscribeFor} onClose={() => setSubscribeFor(null)} />

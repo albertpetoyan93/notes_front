@@ -16,6 +16,7 @@ export interface SignupSourceInput {
   landingPath?: string;
 }
 
+// i18n-ignore: query parameter names
 const UTM = { source: "utm_source", medium: "utm_medium", campaign: "utm_campaign", content: "utm_content" } as const;
 
 function referrerDomainOf(referrer: string): string | undefined {

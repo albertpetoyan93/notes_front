@@ -4,6 +4,10 @@ import { useState } from "react";
 import { fetcherPost } from "../../configs/axios";
 import { useAuthStore } from "../../store/authStore";
 import { CONFIRM_BANNER_KEY, showConfirmBanner } from "./confirmEmailRule";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 const readLater = () => {
   try {
@@ -25,9 +29,9 @@ const ConfirmEmailBanner = () => {
     setBusy(true);
     try {
       await fetcherPost("/api/auth/email/resend", {});
-      message.success(`We sent a new link to ${me.email}.`);
+      message.success(t("weSentANewLink", { email: me.email }));
     } catch (error: any) {
-      message.error(error?.message || "Could not send the link. Try again in a minute.");
+      message.error(error?.message || t("couldNotSendTheLink"));
     } finally {
       setBusy(false);
     }
@@ -47,15 +51,13 @@ const ConfirmEmailBanner = () => {
     <div className="e2e-banner" role="status">
       <MailOutlined aria-hidden="true" />
       <span className="e2e-banner-text">
-        Confirm your email <strong>{me.email}</strong>: open the link we sent. Until then, invites and
-        items shared to this address can't reach you. An unconfirmed account with nothing in it is
-        removed 7 days after sign-up.
+        <Trans t={t} i18nKey="confirmYourEmailOpenThe" values={{ email: me.email }} components={{ strong: <strong /> }} />
       </span>
       <Button size="small" type="primary" loading={busy} onClick={resend}>
-        Send a new link
+        {t("sendANewLink")}
       </Button>
       <Button size="small" type="text" onClick={snooze}>
-        Later
+        {t("later")}
       </Button>
     </div>
   );

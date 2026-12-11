@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "../../configs/axios";
 import { runKeyTasks } from "../../utils/vaultItems";
 import type { CompanyCollection } from "./CompanyPage";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "company");
 
 interface Person {
   userId: number;
@@ -34,8 +38,6 @@ interface MemberRow {
   email: string;
   status: string;
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /**
  * Company groups. Owners and admins make groups, add members and share collections with
@@ -68,7 +70,7 @@ const GroupsPanel = ({
     try {
       setData((await axios.get(`/api/companies/${companyId}/groups`)).data);
     } catch (error: any) {
-      message.error(error?.message || "Could not load groups");
+      message.error(error?.message || t("couldNotLoadGroups"));
     }
   }, [companyId]);
 
@@ -87,7 +89,7 @@ const GroupsPanel = ({
       await onChanged();
       return true;
     } catch (error: any) {
-      message.error(error?.message || "Something went wrong");
+      message.error(error?.message || t("somethingWentWrong"));
       return false;
     } finally {
       setBusy(null);
@@ -97,7 +99,7 @@ const GroupsPanel = ({
   const collectionLabel = (id: number) => collections.find((item) => item.id === id)?.name || "A collection";
 
   const create = async () => {
-    const ok = await act("create", () => axios.post(`/api/companies/${companyId}/groups`, { name }), "Group created");
+    const ok = await act("create", () => axios.post(`/api/companies/${companyId}/groups`, { name }), t("groupCreated"));
     if (ok) {
       setName("");
       setCreating(false);
@@ -107,21 +109,21 @@ const GroupsPanel = ({
   const rename = (group: ManagedGroup) => {
     let next = group.name;
     Modal.confirm({
-      title: "Rename group",
+      title: t("renameGroup"),
       icon: null,
       content: <Input defaultValue={group.name} maxLength={80} onChange={(event) => (next = event.target.value)} />,
-      okText: "Save",
-      onOk: () => act(`rename-${group.id}`, () => axios.put(`/api/companies/${companyId}/groups/${group.id}`, { name: next }), "Group renamed"),
+      okText: t("save"),
+      onOk: () => act(`rename-${group.id}`, () => axios.put(`/api/companies/${companyId}/groups/${group.id}`, { name: next }), t("groupRenamed")),
     });
   };
 
   const remove = (group: ManagedGroup) =>
     Modal.confirm({
-      title: `Delete ${group.name}?`,
-      content: "Its members lose the collections they could open only through this group. Nobody leaves the company.",
-      okText: "Delete",
+      title: t("delete2", { name: group.name }),
+      content: t("itsMembersLoseTheCollections"),
+      okText: t("delete"),
       okButtonProps: { danger: true },
-      onOk: () => act(`delete-${group.id}`, () => axios.delete(`/api/companies/${companyId}/groups/${group.id}`), "Group deleted", true),
+      onOk: () => act(`delete-${group.id}`, () => axios.delete(`/api/companies/${companyId}/groups/${group.id}`), t("groupDeleted"), true),
     });
 
   if (!data) {
@@ -137,15 +139,14 @@ const GroupsPanel = ({
       <>
         <div className="manage-head">
           <div>
-            <h1 className="display-font">Groups</h1>
+            <h1 className="display-font">{t("groups")}</h1>
             <p>
-              Groups in {companyName} share collections with their members. Ask to join one and an owner or admin
-              decides.
+              {t("groupsInShareCollectionsWith", { companyName })}
             </p>
           </div>
         </div>
         {data.groups.length === 0 ? (
-          <div className="manage-empty">No groups yet.</div>
+          <div className="manage-empty">{t("noGroupsYet")}</div>
         ) : (
           <ul className="manage-list">
             {data.groups.map((group) => (
@@ -155,7 +156,7 @@ const GroupsPanel = ({
                 </span>
                 <div className="manage-main">
                   <strong>
-                    {group.name} {group.isMember && <Tag color="green">You're in it</Tag>}
+                    {group.name} {group.isMember && <Tag color="green">{t("youreInIt")}</Tag>}
                   </strong>
                   <span>{plural(group.members, "member")}</span>
                 </div>
@@ -163,15 +164,15 @@ const GroupsPanel = ({
                   {!group.isMember &&
                     (group.requested ? (
                       <>
-                        <Tag>Asked to join</Tag>
+                        <Tag>{t("askedToJoin")}</Tag>
                         <Button
                           size="small"
                           loading={busy === `cancel-${group.id}`}
                           onClick={() =>
-                            act(`cancel-${group.id}`, () => axios.delete(`/api/companies/${companyId}/groups/${group.id}/request`), "Request cancelled")
+                            act(`cancel-${group.id}`, () => axios.delete(`/api/companies/${companyId}/groups/${group.id}/request`), t("requestCancelled"))
                           }
                         >
-                          Cancel
+                          {t("cancel")}
                         </Button>
                       </>
                     ) : (
@@ -182,7 +183,7 @@ const GroupsPanel = ({
                           setAsking(group);
                         }}
                       >
-                        Ask to join
+                        {t("askToJoin")}
                       </Button>
                     ))}
                 </div>
@@ -191,9 +192,9 @@ const GroupsPanel = ({
           </ul>
         )}
         <Modal
-          title={asking ? `Ask to join ${asking.name}` : "Ask to join"}
+          title={asking ? t("askToJoin2", { name: asking.name }) : t("askToJoin")}
           open={!!asking}
-          okText="Send request"
+          okText={t("sendRequest")}
           confirmLoading={!!asking && busy === `ask-${asking.id}`}
           onCancel={() => setAsking(null)}
           onOk={async () => {
@@ -201,7 +202,7 @@ const GroupsPanel = ({
             const ok = await act(
               `ask-${asking.id}`,
               () => axios.post(`/api/companies/${companyId}/groups/${asking.id}/request`, { note }),
-              "Request sent. The company's owners and admins were told."
+              t("requestSentTheCompanysOwners")
             );
             if (ok) setAsking(null);
           }}
@@ -211,7 +212,7 @@ const GroupsPanel = ({
             autoFocus
             maxLength={500}
             rows={3}
-            placeholder="Why you need it (optional)"
+            placeholder={t("whyYouNeedItOptional")}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -227,21 +228,20 @@ const GroupsPanel = ({
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Groups</h1>
+          <h1 className="display-font">{t("groups")}</h1>
           <p>
-            Share collections with a group instead of person by person. People added to a group get its collections;
-            people taken out lose them.
-            {openRequests ? ` ${plural(openRequests, "request")} waiting.` : ""}
+            {t("shareCollectionsWithAGroup")}
+            {openRequests ? t("requestsWaiting", { what: plural(openRequests, "request") }) : ""}
           </p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-          New group
+          {t("newGroup")}
         </Button>
       </div>
 
       {data.groups.length === 0 ? (
         <div className="manage-card">
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No groups yet. Make one, such as Engineering or Finance." />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("noGroupsYetMakeOne2")} />
         </div>
       ) : (
         <div className="groups-list">
@@ -267,18 +267,18 @@ const GroupsPanel = ({
                     trigger={["click"]}
                     menu={{
                       items: [
-                        { key: "rename", label: "Rename", onClick: () => rename(group) },
-                        { key: "delete", label: "Delete", danger: true, onClick: () => remove(group) },
+                        { key: "rename", label: t("rename"), onClick: () => rename(group) },
+                        { key: "delete", label: t("delete"), danger: true, onClick: () => remove(group) },
                       ],
                     }}
                   >
-                    <Button type="text" className="icon-btn" icon={<MoreOutlined />} aria-label={`${group.name} options`} />
+                    <Button type="text" className="icon-btn" icon={<MoreOutlined />} aria-label={t("options2", { name: group.name })} />
                   </Dropdown>
                 </div>
 
                 {group.requests.length > 0 && (
                   <div className="group-block">
-                    <h3>Asking to join</h3>
+                    <h3>{t("askingToJoin")}</h3>
                     {group.requests.map((request) => (
                       <div key={request.id} className="group-line">
                         <div className="group-line-text">
@@ -290,10 +290,10 @@ const GroupsPanel = ({
                           icon={<CloseOutlined />}
                           loading={busy === `decline-${request.id}`}
                           onClick={() =>
-                            act(`decline-${request.id}`, () => axios.post(`/api/companies/${companyId}/group-requests/${request.id}/decline`, {}), "Declined")
+                            act(`decline-${request.id}`, () => axios.post(`/api/companies/${companyId}/group-requests/${request.id}/decline`, {}), t("declined"))
                           }
                         >
-                          Decline
+                          {t("decline")}
                         </Button>
                         <Button
                           size="small"
@@ -309,7 +309,7 @@ const GroupsPanel = ({
                             )
                           }
                         >
-                          Approve
+                          {t("approve")}
                         </Button>
                       </div>
                     ))}
@@ -317,15 +317,15 @@ const GroupsPanel = ({
                 )}
 
                 <div className="group-block">
-                  <h3>Members</h3>
-                  {group.members.length === 0 && <p className="group-empty">Nobody yet.</p>}
+                  <h3>{t("members")}</h3>
+                  {group.members.length === 0 && <p className="group-empty">{t("nobodyYet")}</p>}
                   {group.members.map((person) => (
                     <div key={person.userId} className="group-line">
                       <div className="group-line-text">
                         <span>{person.name || person.email}</span>
                         {person.name && <small>{person.email}</small>}
                       </div>
-                      <Tooltip title="Take out of the group">
+                      <Tooltip title={t("takeOutOfTheGroup")}>
                         <Button
                           size="small"
                           type="text"
@@ -335,12 +335,12 @@ const GroupsPanel = ({
                             act(
                               `out-${group.id}-${person.userId}`,
                               () => axios.delete(`/api/companies/${companyId}/groups/${group.id}/members/${person.userId}`),
-                              "Taken out of the group",
+                              t("takenOutOfTheGroup"),
                               true
                             )
                           }
                         >
-                          Remove
+                          {t("remove2")}
                         </Button>
                       </Tooltip>
                     </div>
@@ -349,7 +349,7 @@ const GroupsPanel = ({
                     <div className="group-add">
                       <Select
                         mode="multiple"
-                        placeholder="Add members"
+                        placeholder={t("addMembers")}
                         value={adding[group.id] || []}
                         onChange={(value) => setAdding((current) => ({ ...current, [group.id]: value }))}
                         options={candidates.map((member) => ({ value: member.userId as number, label: member.email }))}
@@ -363,21 +363,21 @@ const GroupsPanel = ({
                           const ok = await act(
                             `add-${group.id}`,
                             () => axios.post(`/api/companies/${companyId}/groups/${group.id}/members`, { userIds: adding[group.id] }),
-                            "Added to the group",
+                            t("addedToTheGroup"),
                             true
                           );
                           if (ok) setAdding((current) => ({ ...current, [group.id]: [] }));
                         }}
                       >
-                        Add
+                        {t("add")}
                       </Button>
                     </div>
                   )}
                 </div>
 
                 <div className="group-block">
-                  <h3>Collections</h3>
-                  {group.collections.length === 0 && <p className="group-empty">None shared with this group yet.</p>}
+                  <h3>{t("collections")}</h3>
+                  {group.collections.length === 0 && <p className="group-empty">{t("noneSharedWithThisGroup")}</p>}
                   {group.collections.map((item) => (
                     <div key={item.collectionId} className="group-line">
                       <div className="group-line-text">
@@ -385,7 +385,7 @@ const GroupsPanel = ({
                       </div>
                       <Select
                         size="small"
-                        aria-label="Permission"
+                        aria-label={t("permission")}
                         value={item.permission}
                         disabled={busy === `perm-${group.id}-${item.collectionId}`}
                         onChange={(permission) =>
@@ -396,12 +396,12 @@ const GroupsPanel = ({
                                 groupId: group.id,
                                 permission,
                               }),
-                            "Permission changed"
+                            t("permissionChanged")
                           )
                         }
                         options={[
-                          { value: "view", label: "Can view" },
-                          { value: "edit", label: "Can edit" },
+                          { value: "view", label: t("canView2") },
+                          { value: "edit", label: t("canEdit2") },
                         ]}
                         popupMatchSelectWidth={false}
                       />
@@ -414,19 +414,19 @@ const GroupsPanel = ({
                           act(
                             `unshare-${group.id}-${item.collectionId}`,
                             () => axios.delete(`/api/companies/${companyId}/collections/${item.collectionId}/groups/${group.id}`),
-                            "Collection removed from the group",
+                            t("collectionRemovedFromTheGroup"),
                             true
                           )
                         }
                       >
-                        Remove
+                        {t("remove2")}
                       </Button>
                     </div>
                   ))}
                   {shareable.length > 0 && (
                     <div className="group-add">
                       <Select
-                        placeholder="Share a collection"
+                        placeholder={t("shareACollection")}
                         value={share.collectionId}
                         onChange={(collectionId) =>
                           setSharing((current) => ({ ...current, [group.id]: { ...share, collectionId } }))
@@ -436,12 +436,12 @@ const GroupsPanel = ({
                         showSearch
                       />
                       <Select
-                        aria-label="Permission"
+                        aria-label={t("permission")}
                         value={share.permission}
                         onChange={(permission) => setSharing((current) => ({ ...current, [group.id]: { ...share, permission } }))}
                         options={[
-                          { value: "view", label: "Can view" },
-                          { value: "edit", label: "Can edit" },
+                          { value: "view", label: t("canView2") },
+                          { value: "edit", label: t("canEdit2") },
                         ]}
                         popupMatchSelectWidth={false}
                       />
@@ -456,13 +456,13 @@ const GroupsPanel = ({
                                 groupId: group.id,
                                 permission: share.permission,
                               }),
-                            "Shared with the group",
+                            t("sharedWithTheGroup"),
                             true
                           );
                           if (ok) setSharing((current) => ({ ...current, [group.id]: { permission: "view" } }));
                         }}
                       >
-                        Share
+                        {t("share")}
                       </Button>
                     </div>
                   )}
@@ -474,9 +474,9 @@ const GroupsPanel = ({
       )}
 
       <Modal
-        title="New group"
+        title={t("newGroup")}
         open={creating}
-        okText="Create"
+        okText={t("create")}
         confirmLoading={busy === "create"}
         onOk={create}
         onCancel={() => {
@@ -488,12 +488,12 @@ const GroupsPanel = ({
         <Input
           autoFocus
           maxLength={80}
-          placeholder="Group name, such as Engineering"
+          placeholder={t("groupNameSuchAsEngineering")}
           value={name}
           onChange={(event) => setName(event.target.value)}
           onPressEnter={create}
         />
-        <p className="group-modal-note">Group names are visible to everyone in {companyName}.</p>
+        <p className="group-modal-note">{t("groupNamesAreVisibleTo", { companyName })}</p>
       </Modal>
     </>
   );

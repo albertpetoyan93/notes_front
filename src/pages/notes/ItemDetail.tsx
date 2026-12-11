@@ -69,6 +69,10 @@ import {
 import { isTotpLabel, parseTotp } from "../../utils/totp";
 import AttachmentsCard from "./AttachmentsCard";
 import { canEditNote, isNoteOwner } from "./NoteActions";
+import i18n from "../../i18n";
+import { fieldLabel } from "../../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "items");
 
 interface ItemDetailProps {
   note: Note;
@@ -124,17 +128,19 @@ const TotpFieldRow = ({
   const copied = clipboard.isCopied(key);
   return (
     <div className="field-row">
-      <dt className="field-label">One-time code</dt>
+      <dt className="field-label">{t("oneTimeCode")}</dt>
       <dd className="field-value">
         <TotpCode code={code} left={left} period={period} />
       </dd>
       <div className="field-actions">
         <IconAction
-          title={copied ? "Copied" : "Copy one-time code"}
+          title={copied ? t("copied") : t("copyOneTimeCode")}
           icon={copied ? <CheckOutlined className="field-copied" /> : <CopyOutlined />}
           onClick={() => {
             if (!code) return;
+            // i18n-ignore: stored field name (translated on screen by fieldLabel)
             reportSecretUse(noteId, "field_copied", "One-time code");
+            // i18n-ignore: stored field name
             clipboard.copy(code, key, "One-time code", true);
           }}
         />
@@ -188,7 +194,7 @@ const RecoveryCodesRow = ({
       onSaved();
     } catch {
       setValue(field.value);
-      message.error("Could not save the change");
+      message.error(t("couldNotSaveTheChange"));
     } finally {
       setSaving(false);
     }
@@ -196,13 +202,13 @@ const RecoveryCodesRow = ({
 
   return (
     <div className="field-row recovery-row">
-      <dt className="field-label">{field.label}</dt>
+      <dt className="field-label">{fieldLabel(field.label)}</dt>
       <dd className="field-value">
         {total ? (
           <span className={`recovery-count${left <= 2 ? " is-low" : ""}`}>
             {left === 0
-              ? `All ${total} used. Get new codes from the site.`
-              : `${left} of ${total} left${left <= 2 ? ". Get new codes soon." : ""}`}
+              ? t("allUsedGetNewCodes", { total })
+              : `${t("codesLeft", { left, total })}${left <= 2 ? t("getNewCodesSoon") : ""}`}
           </span>
         ) : (
           <span className="mono">{shown ? value : "••••••••"}</span>
@@ -210,7 +216,7 @@ const RecoveryCodesRow = ({
       </dd>
       <div className="field-actions">
         <IconAction
-          title={shown ? "Hide recovery codes" : "Show recovery codes"}
+          title={shown ? t("hideRecoveryCodes") : t("showRecoveryCodes")}
           icon={shown ? <EyeInvisibleOutlined /> : <EyeOutlined />}
           pressed={shown}
           onClick={() => {
@@ -228,23 +234,23 @@ const RecoveryCodesRow = ({
               return (
                 <li key={item.code} className={item.used ? "is-used" : undefined}>
                   <span className="mono recovery-code">{item.code}</span>
-                  {item.used && <span className="recovery-used">Used</span>}
+                  {item.used && <span className="recovery-used">{t("used")}</span>}
                   <span className="recovery-actions">
                     {!item.used && (
                       <IconAction
-                        title={copied ? "Copied" : "Copy code"}
+                        title={copied ? t("copied") : t("copyCode")}
                         icon={
                           copied ? <CheckOutlined className="field-copied" /> : <CopyOutlined />
                         }
                         onClick={() => {
                           reportSecretUse(note.id, "field_copied", field.label);
-                          clipboard.copy(item.code, key, "Recovery code", true);
+                          clipboard.copy(item.code, key, t("recoveryCode"), true);
                         }}
                       />
                     )}
                     {editable && (
                       <IconAction
-                        title={item.used ? "Mark as not used" : "Mark as used"}
+                        title={item.used ? t("markAsNotUsed") : t("markAsUsed")}
                         icon={item.used ? <UndoOutlined /> : <CheckCircleOutlined />}
                         onClick={() => !saving && toggleUsed(index)}
                       />
@@ -255,7 +261,7 @@ const RecoveryCodesRow = ({
             })}
           </ul>
           <p className="recovery-help">
-            Each code works once. Mark a code as used after you sign in with it.
+            {t("eachCodeWorksOnceMark")}
           </p>
         </div>
       )}
@@ -310,7 +316,7 @@ const ItemDetail = ({
   // People besides the owner who can open it; sent to whoever manages access.
   const accessCount = (note as Note & { accessCount?: number }).accessCount;
   const peopleText = (count: number) =>
-    `${count} ${count === 1 ? "person has" : "people have"} access`;
+    t("peopleHaveAccess", { count });
 
   const afterLeaving = () => {
     nav.selectItem(null);
@@ -320,27 +326,27 @@ const ItemDetail = ({
 
   const leaveCollection = (collection: { id: number; name: string }) =>
     Modal.confirm({
-      title: `Leave "${collection.name}"?`,
+      title: t("leave", { name: collection.name }),
       content:
-        "You stop seeing every item in this collection. The owner can share it with you again.",
-      okText: "Leave collection",
+        t("youStopSeeingEveryItem"),
+      okText: t("leaveCollection"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherPost(`/api/collections/${collection.id}/leave`, {});
-          message.success(`You left "${collection.name}"`);
+          message.success(t("youLeft", { name: collection.name }));
           afterLeaving();
         } catch (err: any) {
-          message.error(err?.message || "Could not leave the collection");
+          message.error(err?.message || t("couldNotLeaveTheCollection"));
         }
       },
     });
 
   const leave = () =>
     Modal.confirm({
-      title: "Remove from your list?",
-      content: `${note.sharedByName || "The owner"} keeps "${note.title}". You stop seeing it, and they can share it with you again.`,
-      okText: "Remove",
+      title: t("removeFromYourList"),
+      content: t("ownerKeeps", { owner: note.sharedByName || t("theOwner"), title: note.title }),
+      okText: t("remove"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -352,10 +358,10 @@ const ItemDetail = ({
             leaveCollection(via[0]);
             return;
           }
-          message.success("Removed from your list");
+          message.success(t("removedFromYourList"));
           afterLeaving();
         } catch (err: any) {
-          message.error(err?.message || "Could not remove the item");
+          message.error(err?.message || t("couldNotRemoveTheItem"));
         }
       },
     });
@@ -377,7 +383,7 @@ const ItemDetail = ({
   return (
     <div className="detail-body">
       <button type="button" className="detail-back phone-only" onClick={onBack}>
-        <LeftOutlined /> Back
+        <LeftOutlined />{" "}{t("back")}
       </button>
 
       <div className="detail-head">
@@ -396,7 +402,7 @@ const ItemDetail = ({
               </span>
             ))}
             {note.isShared && !note.collection?.companyId && (
-              <span className="chip is-accent">Shared by {note.sharedByName || "someone"}</span>
+              <span className="chip is-accent">{t("sharedBy", { name: note.sharedByName || t("someone") })}</span>
             )}
             {!!accessCount && !trash && (
               <button
@@ -420,26 +426,26 @@ const ItemDetail = ({
             <>
               {canSeeActivity && (
                 <IconAction
-                  title="Activity"
+                  title={t("activity")}
                   icon={<HistoryOutlined />}
                   onClick={() => setActivityOpen(true)}
                 />
               )}
               {owner && (
                 <Button icon={<UndoOutlined />} onClick={onRestore}>
-                  Restore
+                  {t("restore")}
                 </Button>
               )}
             </>
           ) : (
             <>
               <IconAction
-                title={note.isFavorite ? "Remove from favorites" : "Add to favorites"}
+                title={note.isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
                 icon={note.isFavorite ? <StarFilled className="favorite-on" /> : <StarOutlined />}
                 pressed={!!note.isFavorite}
                 onClick={onFavorite}
               />
-              {owner && <IconAction title="Share" icon={<ShareAltOutlined />} onClick={onShare} />}
+              {owner && <IconAction title={t("share2")} icon={<ShareAltOutlined />} onClick={onShare} />}
               {canSeeActivity && (
                 <Badge
                   className="access-action"
@@ -448,7 +454,7 @@ const ItemDetail = ({
                   offset={[-6, 6]}
                 >
                   <IconAction
-                    title={accessCount ? `Who has access (${accessCount})` : "Who has access"}
+                    title={accessCount ? t("whoHasAccess", { accessCount }) : t("whoHasAccess2")}
                     icon={<TeamOutlined />}
                     onClick={() => setAccessOpen(true)}
                   />
@@ -456,45 +462,45 @@ const ItemDetail = ({
               )}
               {canSeeActivity && (
                 <IconAction
-                  title="Activity"
+                  title={t("activity")}
                   icon={<HistoryOutlined />}
                   onClick={() => setActivityOpen(true)}
                 />
               )}
               {editable && (
                 <IconAction
-                  title="Send as a one-time link"
+                  title={t("sendAsAOneTime")}
                   icon={<LinkOutlined />}
                   onClick={() => setLinkOpen(true)}
                 />
               )}
               {editable && (
                 <IconAction
-                  title="Version history"
+                  title={t("versionHistory")}
                   icon={<RollbackOutlined />}
                   onClick={() => setVersionsOpen(true)}
                 />
               )}
               {canLeave && (
                 <IconAction
-                  title="Remove from my list"
+                  title={t("removeFromMyList")}
                   icon={<LogoutOutlined />}
                   onClick={leave}
                 />
               )}
               {onRemoveFromCollection && (
                 <IconAction
-                  title="Remove from this collection"
+                  title={t("removeFromThisCollection")}
                   icon={<MinusCircleOutlined />}
                   onClick={onRemoveFromCollection}
                 />
               )}
               {owner && (
-                <IconAction title="Move to Trash" icon={<DeleteOutlined />} onClick={onDelete} />
+                <IconAction title={t("moveToTrash")} icon={<DeleteOutlined />} onClick={onDelete} />
               )}
               {editable && (
                 <Button icon={<EditOutlined />} onClick={onEdit}>
-                  Edit
+                  {t("edit")}
                 </Button>
               )}
             </>
@@ -506,10 +512,9 @@ const ItemDetail = ({
         <div className="alert is-waiting" role="status">
           <LoadingOutlined className="alert-icon" spin />
           <div className="alert-copy">
-            <strong>Getting access…</strong>
+            <strong>{t("gettingAccess")}</strong>
             <span>
-              An owner's or admin's 2keevo is sharing the key with you, usually within a minute or two while one
-              of them is online. This item opens by itself; you don't need to reload.
+              {t("anOwnersOrAdmins2keevo")}
             </span>
           </div>
         </div>
@@ -517,8 +522,8 @@ const ItemDetail = ({
         <div className="alert is-weak" role="alert">
           <ExclamationCircleOutlined className="alert-icon" />
           <div className="alert-copy">
-            <strong>Could not decrypt this item</strong>
-            <span>Its fields can't be shown. Try again later, or ask the owner to save it again.</span>
+            <strong>{t("couldNotDecryptThisItem")}</strong>
+            <span>{t("itsFieldsCantBeShown")}</span>
           </div>
         </div>
       )}
@@ -532,7 +537,7 @@ const ItemDetail = ({
           </div>
           {editable && (
             <Button size="small" onClick={onChangePassword}>
-              Change password
+              {t("changePassword")}
             </Button>
           )}
         </div>
@@ -571,14 +576,14 @@ const ItemDetail = ({
             const copied = clipboard.isCopied(key);
             return (
               <div key={key} className="field-row">
-                <dt className="field-label">{field.label}</dt>
+                <dt className="field-label">{fieldLabel(field.label)}</dt>
                 <dd className={`field-value${secret ? " mono" : ""}${url ? " is-link" : ""}`}>
                   {hidden ? maskValue(field, shown) : shown}
                 </dd>
                 <div className="field-actions">
                   {secret && (
                     <IconAction
-                      title={hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+                      title={hidden ? t("show", { label: fieldLabel(field.label) }) : t("hide", { label: fieldLabel(field.label) })}
                       icon={hidden ? <EyeOutlined /> : <EyeInvisibleOutlined />}
                       pressed={!hidden}
                       onClick={() => toggleSecret(key, field.label)}
@@ -586,13 +591,13 @@ const ItemDetail = ({
                   )}
                   {url && (
                     <IconAction
-                      title={`Open ${field.label}`}
+                      title={t("open", { label: fieldLabel(field.label) })}
                       icon={<ExportOutlined />}
                       onClick={() => openURL(field.value)}
                     />
                   )}
                   <IconAction
-                    title={copied ? "Copied" : `Copy ${field.label}`}
+                    title={copied ? t("copied") : t("copy", { label: fieldLabel(field.label) })}
                     icon={copied ? <CheckOutlined className="field-copied" /> : <CopyOutlined />}
                     onClick={() => copyField(shown, key, field.label, secret)}
                   />
@@ -604,23 +609,23 @@ const ItemDetail = ({
       )}
 
       {passkeys.length > 0 && (
-        <section className="fields-card passkeys-card" aria-label="Passkeys">
+        <section className="fields-card passkeys-card" aria-label={t("passkeys")}>
           {passkeys.map((passkey) => (
             <div key={passkey.credentialId} className="passkey-row">
               <span className="passkey-icon" aria-hidden="true">
                 <KeyOutlined />
               </span>
               <div className="passkey-text">
-                <strong>Passkey for {passkey.rpId}</strong>
+                <strong>{t("passkeyFor", { rpId: passkey.rpId })}</strong>
                 <span>
-                  {passkey.userDisplayName || passkey.userName || "No account name"}
+                  {passkey.userDisplayName || passkey.userName || t("noAccountName")}
                   {passkey.createdAt
-                    ? ` · added ${dayjsExtra(passkey.createdAt).format("D MMM YYYY")}`
+                    ? ` · ${t("addedOn", { date: dayjsExtra(passkey.createdAt).format("D MMM YYYY") })}`
                     : ""}
                 </span>
               </div>
-              <Tooltip title="On that site, choose “Sign in with a passkey” and pick 2keevo. The key itself is never shown.">
-                <span className="passkey-hint">Signs in with the extension</span>
+              <Tooltip title={t("onThatSiteChooseSign")}>
+                <span className="passkey-hint">{t("signsInWithTheExtension")}</span>
               </Tooltip>
             </div>
           ))}
@@ -630,9 +635,9 @@ const ItemDetail = ({
       {body && (
         <section className="text-card">
           <div className="text-card-head">
-            <span className="field-label">{fields.length ? "Notes" : "Content"}</span>
+            <span className="field-label">{fields.length ? t("notes") : t("content")}</span>
             <IconAction
-              title={clipboard.isCopied(`${note.id}-body`) ? "Copied" : "Copy text"}
+              title={clipboard.isCopied(`${note.id}-body`) ? t("copied") : t("copyText")}
               icon={
                 clipboard.isCopied(`${note.id}-body`) ? (
                   <CheckOutlined className="field-copied" />
@@ -640,7 +645,7 @@ const ItemDetail = ({
                   <CopyOutlined />
                 )
               }
-              onClick={() => clipboard.copy(body, `${note.id}-body`, "Text")}
+              onClick={() => clipboard.copy(body, `${note.id}-body`, t("textWord"))}
             />
           </div>
           <p>{body}</p>
@@ -653,21 +658,21 @@ const ItemDetail = ({
 
       {note.comment && (
         <section className="text-card">
-          <span className="field-label">Comment</span>
+          <span className="field-label">{t("comment")}</span>
           <p>{note.comment}</p>
         </section>
       )}
 
       <p className="detail-meta">
         <Tooltip title={edited.format("LLL")}>
-          <time dateTime={edited.toISOString()}>Edited {edited.fromNow()}</time>
+          <time dateTime={edited.toISOString()}>{t("edited", { value: edited.fromNow() })}</time>
         </Tooltip>
         {" · "}
-        <time dateTime={created.toISOString()}>Created {created.format("D MMM YYYY")}</time>
+        <time dateTime={created.toISOString()}>{t("createdOn", { date: created.format("D MMM YYYY") })}</time>
       </p>
 
       <Drawer
-        title={`Activity · ${note.title}`}
+        title={t("activity2", { title: note.title })}
         open={activityOpen}
         onClose={() => setActivityOpen(false)}
         width={440}
@@ -679,7 +684,7 @@ const ItemDetail = ({
       <SendLinkModal open={linkOpen} note={note} onClose={() => setLinkOpen(false)} />
 
       <Drawer
-        title={`Version history · ${note.title}`}
+        title={t("versionHistory2", { title: note.title })}
         open={versionsOpen}
         onClose={() => setVersionsOpen(false)}
         width={460}
@@ -695,7 +700,7 @@ const ItemDetail = ({
       </Drawer>
 
       <Drawer
-        title={`Who has access · ${note.title}`}
+        title={t("whoHasAccess3", { title: note.title })}
         open={accessOpen}
         onClose={() => setAccessOpen(false)}
         width={460}

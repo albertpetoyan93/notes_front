@@ -16,6 +16,10 @@ import {
   type TaskCounts,
   type TaskStatus,
 } from "./offboardingProgress";
+import i18n from "../../i18n";
+import { formatDate } from "../../i18n/format";
+
+const t = i18n.getFixedT(null, "company");
 
 interface Offboarding {
   id: number;
@@ -44,11 +48,21 @@ interface ItemInfo {
 }
 
 const statusOptions: { value: TaskStatus; label: string }[] = [
-  { value: "pending", label: "To do" },
-  { value: "in_progress", label: "In progress" },
-  { value: "done", label: "Done" },
-  { value: "not_required", label: "Not required" },
-  { value: "failed", label: "Failed" },
+  { value: "pending", get label() {
+    return t("toDo");
+  } },
+  { value: "in_progress", get label() {
+    return t("inProgress");
+  } },
+  { value: "done", get label() {
+    return t("done");
+  } },
+  { value: "not_required", get label() {
+    return t("notRequired");
+  } },
+  { value: "failed", get label() {
+    return t("failed");
+  } },
 ];
 
 const PAGE_SIZE = 100;
@@ -71,7 +85,7 @@ const OffboardingList = ({
         .then((response) => active && setRows(response.data))
         .catch((error: any) => {
           if (!active) return;
-          message.error(error?.message || "Could not load offboardings");
+          message.error(error?.message || t("couldNotLoadOffboardings"));
           setRows([]);
         });
     load();
@@ -92,7 +106,7 @@ const OffboardingList = ({
     );
   }
   if (rows.length === 0)
-    return <div className="manage-empty">Nobody has been offboarded.</div>;
+    return <div className="manage-empty">{t("nobodyHasBeenOffboarded")}</div>;
   return (
     <ul className="manage-list">
       {rows.map((item) => {
@@ -105,7 +119,7 @@ const OffboardingList = ({
             <div className="manage-main">
               <strong>{item.memberEmail}</strong>
               <span>
-                Started {new Date(item.startedAt).toLocaleDateString()} ·{" "}
+                {t("startedOn", { date: formatDate(item.startedAt) })} ·{" "}
                 {progress.label}
                 {progress.keys ? ` · ${progress.keys}` : ""}
               </span>
@@ -117,7 +131,7 @@ const OffboardingList = ({
             </div>
             <div className="manage-actions">
               <Button size="small" onClick={() => onOpen(item)}>
-                Open
+                {t("open3")}
               </Button>
             </div>
           </li>
@@ -166,11 +180,11 @@ const OffboardingDetail = ({
           const opened = await openNote(raw);
           const readable = !opened.content?.decryptionFailed && opened.title;
           found[task.noteId] = {
-            title: readable ? String(opened.title) : "An item",
+            title: readable ? String(opened.title) : t("anItem"),
           };
         } catch {
           // Trashed, or not reachable by this viewer.
-          found[task.noteId] = { title: "An item" };
+          found[task.noteId] = { title: t("anItem") };
         }
       };
       // A few at a time, so a full page doesn't fire 100 requests at once.
@@ -184,7 +198,7 @@ const OffboardingDetail = ({
       if (mine !== latest.current) return;
       setItems(found);
     } catch (error: any) {
-      message.error(error?.message || "Could not load the tasks");
+      message.error(error?.message || t("couldNotLoadTheTasks"));
     } finally {
       if (mine === latest.current) setLoading(false);
     }
@@ -231,7 +245,7 @@ const OffboardingDetail = ({
       );
       setSelected([]);
     } catch (error: any) {
-      message.error(error?.message || "Could not update");
+      message.error(error?.message || t("couldNotUpdate"));
     }
   };
 
@@ -243,11 +257,11 @@ const OffboardingDetail = ({
       <div className="manage-head">
         <div>
           <Button type="text" icon={<ArrowLeftOutlined />} onClick={onBack}>
-            All offboardings
+            {t("allOffboardings")}
           </Button>
           <h1 className="display-font">{current.memberEmail}</h1>
           <p>
-            Started {new Date(current.startedAt).toLocaleDateString()} ·{" "}
+            {t("startedOn", { date: formatDate(current.startedAt) })} ·{" "}
             {progress.label}
             {progress.keys ? ` · ${progress.keys}` : ""}
           </p>
@@ -263,7 +277,7 @@ const OffboardingDetail = ({
           disabled={selected.length === 0}
           onClick={() => update(selected, "not_required")}
         >
-          Mark not required{selected.length ? ` (${selected.length})` : ""}
+          {t("markNotRequired")}{selected.length ? ` (${selected.length})` : ""}
         </Button>
         <Button
           size="small"
@@ -277,8 +291,8 @@ const OffboardingDetail = ({
           }
         >
           {selected.length === tasks.length && tasks.length > 0
-            ? "Clear selection"
-            : "Select all on this page"}
+            ? t("clearSelection")
+            : t("selectAllOnThisPage")}
         </Button>
       </div>
       {loading ? (
@@ -286,14 +300,14 @@ const OffboardingDetail = ({
           <Spin />
         </div>
       ) : tasks.length === 0 ? (
-        <Empty description="No tasks" />
+        <Empty description={t("noTasks")} />
       ) : (
         <ul className="manage-list">
           {tasks.map((task) => (
             <li key={task.id} className="manage-row">
               <input
                 type="checkbox"
-                aria-label="Select task"
+                aria-label={t("selectTask")}
                 checked={selected.includes(task.id)}
                 onChange={(event) =>
                   setSelected((list) =>
@@ -304,7 +318,7 @@ const OffboardingDetail = ({
                 }
               />
               <div className="manage-main">
-                <strong>{items[task.noteId]?.title || "An item"}</strong>
+                <strong>{items[task.noteId]?.title || t("anItem")}</strong>
               </div>
               <div className="manage-actions">
                 <Select
@@ -318,7 +332,7 @@ const OffboardingDetail = ({
                   size="small"
                   style={{ width: 200 }}
                   maxLength={200}
-                  placeholder="Reference (ticket, link)"
+                  placeholder={t("referenceTicketLink")}
                   value={drafts[task.id] ?? task.reference ?? ""}
                   onChange={(event) =>
                     setDrafts((map) => ({
@@ -344,17 +358,17 @@ const OffboardingDetail = ({
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
-            Previous
+            {t("previous")}
           </Button>
           <span>
-            Page {page} of {pages}
+            {t("pageOf", { page, pages })}
           </span>
           <Button
             size="small"
             disabled={page >= pages}
             onClick={() => setPage(page + 1)}
           >
-            Next
+            {t("next")}
           </Button>
         </div>
       )}
@@ -383,11 +397,9 @@ const OffboardingPanel = ({
     <>
       <div className="manage-head">
         <div>
-          <h1 className="display-font">Offboarding</h1>
+          <h1 className="display-font">{t("offboarding")}</h1>
           <p>
-            People removed from {companyName}, and the passwords that still
-            need changing. Access stops now. Anything they already saw or
-            copied can't be taken back, so change those passwords at the source.
+            {t("peopleRemovedFromAndThe", { companyName })}
           </p>
         </div>
       </div>

@@ -4,6 +4,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "../../configs/axios";
 import { useAuthStore } from "../../store/authStore";
 import { useCompanyStore } from "../../store/companyStore";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "company");
 
 /**
  * The link in a company invite email (/invite?company=…&token=…). Joining needs
@@ -31,9 +34,9 @@ const InvitePage = () => {
     return (
       <Result
         status="warning"
-        title="This invite link isn't complete"
-        subTitle="Open the link from your invitation email again, or ask for a new invite."
-        extra={<Button onClick={() => navigate("/notes")}>Back to your vault</Button>}
+        title={t("thisInviteLinkIsntComplete")}
+        subTitle={t("openTheLinkFromYour")}
+        extra={<Button onClick={() => navigate("/notes")}>{t("backToYourVault")}</Button>}
       />
     );
   }
@@ -43,10 +46,10 @@ const InvitePage = () => {
     return (
       <Result
         status="success"
-        title={`You're in ${company.name}`}
+        title={t("youreIn", { name: company.name })}
         extra={
           <Button type="primary" onClick={() => navigate(`/company/${company.id}`)}>
-            Open {company.name}
+            {t("open2", { name: company.name })}
           </Button>
         }
       />
@@ -63,8 +66,8 @@ const InvitePage = () => {
     } catch (joinError: any) {
       setError(
         joinError?.response?.status === 404
-          ? `This invite isn't for ${me?.email || "this account"}, or it has expired. Sign in with the address the invite was sent to, or ask for a new invite.`
-          : joinError?.message || "Could not join the company"
+          ? t("thisInviteIsntForOr", { value: me?.email || "this account" })
+          : joinError?.message || t("couldNotJoinTheCompany")
       );
     } finally {
       setBusy(false);
@@ -74,18 +77,18 @@ const InvitePage = () => {
   return (
     <Result
       status="info"
-      title={company ? `Join ${company.name}` : "Join the company"}
+      title={company ? t("join", { name: company.name }) : t("joinTheCompany")}
       subTitle={
         error ||
-        `You were invited to a company on 2keevo. You'll join as ${me?.email || "this account"}; your personal vault stays private.`
+        t("youWereInvitedToA", { value: me?.email || "this account" })
       }
       icon={busy ? <Spin size="large" /> : undefined}
       extra={[
         <Button key="join" type="primary" loading={busy} onClick={join}>
-          Join
+          {t("join2")}
         </Button>,
         <Button key="back" onClick={() => navigate("/notes")}>
-          Not now
+          {t("notNow")}
         </Button>,
       ]}
     />

@@ -3,6 +3,10 @@ import { useBillingStore, type FamilyInfo } from "../../../store/billingStore";
 import type { BillingCompany } from "../../../store/billingStore";
 import { useNoteStore } from "../../../store/noteStore";
 import { useVaultStore } from "../../../store/vaultStore";
+import i18n from "../../../i18n";
+import { plural } from "../../../i18n/count";
+
+const t = i18n.getFixedT(null, "billing");
 
 /** The owner can always take a company's items out, also while it is suspended. */
 export const exportCompanyItems = async (company: BillingCompany) => {
@@ -15,9 +19,9 @@ export const exportCompanyItems = async (company: BillingCompany) => {
   link.click();
   URL.revokeObjectURL(url);
   if (backup.skipped) {
-    message.warning(`Exported ${backup.notes.length} items. Skipped ${backup.skipped} that could not be opened.`);
+    message.warning(t("exportedSkipped", { items: plural(backup.notes.length, "item"), skipped: backup.skipped }));
   } else {
-    message.success(`Exported ${backup.notes.length} items`);
+    message.success(t("exported", { items: plural(backup.notes.length, "item") }));
   }
 };
 

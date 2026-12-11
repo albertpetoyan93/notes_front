@@ -4,6 +4,9 @@ import { NavLink } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { useAuthStore } from "../../store/authStore";
 import { AuthFrame } from "./AuthPanel";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 const ForgotPasswordPage = () => {
   const { requestPasswordReset } = useAuth();
@@ -11,44 +14,37 @@ const ForgotPasswordPage = () => {
   const [sent, setSent] = useState("");
 
   const onFinish = async (values: { email: string }) => {
-    const text = await requestPasswordReset(values.email);
-    setSent(
-      text || "If an account exists for that email, we sent a reset link."
-    );
+    setSent(await requestPasswordReset(values.email));
   };
 
   return (
     <AuthFrame>
-      <h1 className="auth-title">Reset password</h1>
+      <h1 className="auth-title">{t("resetPassword")}</h1>
       {sent ? (
         <>
           <p className="auth-note">{sent}</p>
           <p className="auth-switch">
-            <NavLink to="/auth/login">Back to sign in</NavLink>
+            <NavLink to="/auth/login">{t("backToSignIn")}</NavLink>
           </p>
         </>
       ) : (
         <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
           <p className="auth-note">
-            Enter the email on your account. We will send a link to choose a
-            new password.
+            {t("enterTheEmailOnYour")}
           </p>
           <p className="auth-note">
-            Your account uses a master password (end-to-end encryption)?{" "}
-            <NavLink to="/auth/recover">Use your recovery key</NavLink> instead: nothing is lost.
-            2keevo can't open your vault, so it can't reset a master password. Lost your recovery
-            key too? Enter your email here: we'll send a link to reset your account, which deletes
-            your personal items.
+            {t("yourAccountUsesAMaster")}{" "}
+            <NavLink to="/auth/recover">{t("useYourRecoveryKey")}</NavLink>{" "}{t("insteadNothingIsLost2keevo")}
           </p>
           <Form.Item
             name="email"
-            label="Email address"
+            label={t("emailAddress")}
             rules={[
-              { required: true, message: "Please enter your email" },
-              { type: "email", message: "Please enter a valid email" },
+              { required: true, message: t("pleaseEnterYourEmail") },
+              { type: "email", message: t("pleaseEnterAValidEmail") },
             ]}
           >
-            <Input placeholder="Email address" />
+            <Input placeholder={t("emailAddress")} />
           </Form.Item>
           <Button
             className="auth-submit"
@@ -57,10 +53,10 @@ const ForgotPasswordPage = () => {
             loading={loading}
             block
           >
-            Send reset link
+            {t("sendResetLink")}
           </Button>
           <p className="auth-switch">
-            <NavLink to="/auth/login">Back to sign in</NavLink>
+            <NavLink to="/auth/login">{t("backToSignIn")}</NavLink>
           </p>
         </Form>
       )}

@@ -11,9 +11,17 @@ import {
   type RecoveryStatus,
 } from "../../utils/companyRecovery";
 import RecoveryRequestsPanel from "./RecoveryRequestsPanel";
+import i18n from "../../i18n";
 
-const waitLabel = (hours: number) => (hours === 0 ? "No wait (small teams)" : `${hours} hours`);
-const waitOptions = WAIT_CHOICES.map((hours) => ({ value: hours, label: waitLabel(hours) }));
+const t = i18n.getFixedT(null, "company");
+
+const waitLabel = (hours: number) => (hours === 0 ? t("noWaitSmallTeams") : t("waitHours", { count: hours }));
+const waitOptions = WAIT_CHOICES.map((hours) => ({
+  value: hours,
+  get label() {
+    return waitLabel(hours);
+  },
+}));
 
 /**
  * Vault recovery (ADR-001): custodians can give someone a company vault's key
@@ -62,7 +70,7 @@ const VaultRecoverySection = ({
       message.success(done);
       return true;
     } catch (error: any) {
-      message.error(error?.message || "Something went wrong. Try again.");
+      message.error(error?.message || t("somethingWentWrongTryAgain"));
       return false;
     } finally {
       setBusy(false);
@@ -82,39 +90,39 @@ const VaultRecoverySection = ({
 
   const turnOn = async () => {
     if (!second) {
-      message.warning("Choose a second custodian");
+      message.warning(t("chooseASecondCustodian"));
       return;
     }
-    if (await run(() => enableRecovery(companyId, [second], wait), "Vault recovery is on")) setTurningOn(false);
+    if (await run(() => enableRecovery(companyId, [second], wait), t("vaultRecoveryIsOn"))) setTurningOn(false);
   };
 
   const saveCustodians = async () => {
     if (custodianIds.length < 2) {
-      message.warning("Keep at least two custodians");
+      message.warning(t("keepAtLeastTwoCustodians"));
       return;
     }
-    if (await run(() => updateRecoverySettings(companyId, { custodianIds }), "Custodians saved")) setEditingCustodians(false);
+    if (await run(() => updateRecoverySettings(companyId, { custodianIds }), t("custodiansSaved"))) setEditingCustodians(false);
   };
 
   const turnOff = () =>
     Modal.confirm({
-      title: "Turn off vault recovery?",
+      title: t("turnOffVaultRecovery"),
       content:
-        "Every recovery copy is deleted and open requests are cancelled. If everyone who can open a vault leaves or loses access, its items can't be recovered.",
-      okText: "Turn it off",
+        t("everyRecoveryCopyIsDeleted"),
+      okText: t("turnItOff"),
       okButtonProps: { danger: true },
-      onOk: () => run(() => disableRecovery(companyId), "Vault recovery is off"),
+      onOk: () => run(() => disableRecovery(companyId), t("vaultRecoveryIsOff")),
     });
 
   return (
     <section className="manage-card policy-card">
       <h2>
-        <SafetyCertificateOutlined /> Vault recovery
+        <SafetyCertificateOutlined />{" "}{t("vaultRecovery")}
       </h2>
       {!status.enabled ? (
         <>
           <p className="policy-intro">
-            Vault recovery is off. If everyone who can open a vault leaves or loses access, its items can't be recovered.
+            {t("vaultRecoveryIsOffIf")}
           </p>
           {isOwner && (
             <Button
@@ -125,7 +133,7 @@ const VaultRecoverySection = ({
                 setTurningOn(true);
               }}
             >
-              Turn on vault recovery
+              {t("turnOnVaultRecovery")}
             </Button>
           )}
           <RecoveryRequestsPanel
@@ -141,30 +149,29 @@ const VaultRecoverySection = ({
       ) : (
         <>
           <p className="policy-intro">
-            Custodians can recover a company vault, never anyone's personal items. Your company can't reset anyone's master
-            password.
+            {t("custodiansCanRecoverACompany")}
           </p>
           {status.keyLost && (
             <Alert
               type="error"
               showIcon
               style={{ marginBottom: 12 }}
-              message="No custodian holds the recovery key any more"
-              description="Recoveries can't run. The owner can turn vault recovery off and on again to make a new key (open requests are cancelled)."
+              message={t("noCustodianHoldsTheRecovery")}
+              description={t("recoveriesCantRunTheOwner")}
             />
           )}
           <div className="policy-row">
             <div className="policy-main">
-              <strong>Custodians</strong>
+              <strong>{t("custodians")}</strong>
               <span>
                 {status.custodians.map((person) => (
                   <Tag key={person.userId}>{person.email}</Tag>
                 ))}
-                {status.custodians.length < 2 && " Name a second custodian: a recovery needs two people."}
+                {status.custodians.length < 2 && t("nameASecondCustodianA")}
                 {status.inactiveCustodians?.length > 0 &&
-                  ` No longer counted (not an owner or admin any more): ${status.inactiveCustodians
+                  t("noLongerCountedNotAn", { value: status.inactiveCustodians
                     .map((person) => person.email)
-                    .join(", ")}.`}
+                    .join(", ") })}
               </span>
             </div>
             {isOwner && (
@@ -175,27 +182,27 @@ const VaultRecoverySection = ({
                   setEditingCustodians(true);
                 }}
               >
-                Change
+                {t("change")}
               </Button>
             )}
           </div>
           <div className="policy-row">
             <div className="policy-main">
-              <strong>Waiting period</strong>
-              <span>Time between a recovery's approval and when it can run. Everyone is told at each step.</span>
+              <strong>{t("waitingPeriod")}</strong>
+              <span>{t("timeBetweenARecoverysApproval")}</span>
             </div>
             <Select
               value={status.waitHours}
               disabled={!isOwner || busy}
-              onChange={(value) => run(() => updateRecoverySettings(companyId, { waitHours: value }), "Waiting period saved")}
+              onChange={(value) => run(() => updateRecoverySettings(companyId, { waitHours: value }), t("waitingPeriodSaved"))}
               style={{ width: 190 }}
-              aria-label="Waiting period"
+              aria-label={t("waitingPeriod")}
               options={waitOptions}
             />
           </div>
           {isOwner && (
             <Button danger size="small" onClick={turnOff} disabled={busy}>
-              Turn off
+              {t("turnOff")}
             </Button>
           )}
           <RecoveryRequestsPanel
@@ -210,48 +217,46 @@ const VaultRecoverySection = ({
       )}
 
       <Modal
-        title="Turn on vault recovery"
+        title={t("turnOnVaultRecovery")}
         open={turningOn}
-        okText="Turn it on"
+        okText={t("turnItOn")}
         confirmLoading={busy}
         onOk={turnOn}
         onCancel={() => setTurningOn(false)}
         destroyOnHidden
       >
         <p>
-          Custodians can recover a vault, never anyone's personal items. A recovery needs a request, a second custodian's
-          approval and a waiting period, and everyone is told.
+          {t("custodiansCanRecoverAVault")}
         </p>
-        <p>You are a custodian. Name a second one (an owner or admin with end-to-end encryption on):</p>
+        <p>{t("youAreACustodianName")}</p>
         {others.length ? (
           <Select
             style={{ width: "100%" }}
-            placeholder="Second custodian"
+            placeholder={t("secondCustodian")}
             value={second ?? undefined}
             onChange={setSecond}
             options={others.map((person) => ({ value: person.userId, label: person.email }))}
           />
         ) : (
           <p className="policy-intro">
-            Nobody else can be a custodian yet. Make someone an admin, and have them turn on end-to-end encryption first.
+            {t("nobodyElseCanBeA")}
           </p>
         )}
-        <p style={{ marginTop: 12 }}>Waiting period:</p>
+        <p style={{ marginTop: 12 }}>{t("waitingPeriod2")}</p>
         <Select style={{ width: "100%" }} value={wait} onChange={setWait} options={waitOptions} />
       </Modal>
 
       <Modal
-        title="Custodians"
+        title={t("custodians")}
         open={editingCustodians}
-        okText="Save"
+        okText={t("save")}
         confirmLoading={busy}
         onOk={saveCustodians}
         onCancel={() => setEditingCustodians(false)}
         destroyOnHidden
       >
         <p>
-          At least two owners or admins with end-to-end encryption on. Removing someone replaces the recovery key the next
-          time a custodian opens 2keevo.
+          {t("atLeastTwoOwnersOr")}
         </p>
         <Select
           mode="multiple"

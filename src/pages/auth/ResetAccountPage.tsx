@@ -7,6 +7,9 @@ import { masterPasswordProblems } from "../../utils/masterPassword";
 import { RecoveryKeyStep } from "../settings/EncryptionSection";
 import { AuthFrame } from "./AuthPanel";
 import { resetAccountSteps, type ResetAccountCheck } from "./resetAccountSteps";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 interface Values {
   password: string;
@@ -38,12 +41,12 @@ const ResetAccountPage = () => {
 
   useEffect(() => {
     if (!token) {
-      setInvalid("This link isn't complete. Ask for a new one from the sign-in page.");
+      setInvalid(t("thisLinkIsntCompleteAsk"));
       return;
     }
     fetcherPost("/api/auth/e2e/reset-account/check", { token })
       .then(setCheck)
-      .catch((checkError: any) => setInvalid(checkError?.message || "This link is invalid or has expired."));
+      .catch((checkError: any) => setInvalid(checkError?.message || t("thisLinkIsInvalidOr")));
   }, [token]);
 
   const prepare = async (values: Values) => {
@@ -51,11 +54,11 @@ const ResetAccountPage = () => {
     setBusy(true);
     try {
       const problems = await masterPasswordProblems(values.password);
-      if (problems.length) throw new Error(`Your new master password needs ${problems.join(", and ")}.`);
+      if (problems.length) throw new Error(t("yourNewMasterPasswordNeeds", { value: problems.join(t("needJoin")) }));
       const created = await createAccountKeys(values.password);
       setMade({ request: created.request, recoveryKey: created.recoveryKey });
     } catch (prepareError: any) {
-      setError(prepareError?.message || "Could not make your new keys in this browser.");
+      setError(prepareError?.message || t("couldNotMakeYourNew"));
     } finally {
       setBusy(false);
     }
@@ -72,25 +75,25 @@ const ResetAccountPage = () => {
         twoFactorCode: twoFactorCode.trim() || undefined,
         ...made.request,
       });
-      message.success("Your account was reset. Sign in with your new master password.");
+      message.success(t("yourAccountWasResetSign"));
       navigate("/auth/login");
     } catch (resetError: any) {
       if (!resetError?.message) {
         // No answer from the server (network): it may have reset the account before the connection dropped.
         setUnsure(true);
         setError(
-          "We didn't hear back. Try signing in with your new master password: if it works, the reset went through and the recovery key above is your new one. Keep it."
+          t("weDidntHearBackTry")
         );
         return;
       }
       // The server refused: nothing was changed, so this recovery key will never work. Start again with new keys.
-      setError(`${resetError?.message || "Could not reset the account."} Nothing was changed, and the recovery key shown won't work.`);
+      setError(t("nothingWasChangedAndThe", { value: resetError?.message || t("couldNotResetAccount") }));
       setMade(null);
       setSaved(false);
       // A wrong 2FA code (or a link used meanwhile) ends the link: say so instead of showing the form again.
       fetcherPost("/api/auth/e2e/reset-account/check", { token }).catch((checkError: any) =>
         setInvalid(
-          `${resetError?.message || checkError?.message || "This link is invalid or has expired."} Nothing was changed.`
+          `${resetError?.message || checkError?.message || t("thisLinkIsInvalidOr")} ${t("nothingWasChanged")}`
         )
       );
     } finally {
@@ -101,10 +104,10 @@ const ResetAccountPage = () => {
   if (invalid) {
     return (
       <AuthFrame>
-        <h1 className="auth-title">Reset your account</h1>
+        <h1 className="auth-title">{t("resetYourAccount")}</h1>
         <p className="auth-note">{invalid}</p>
         <p className="auth-switch">
-          <NavLink to="/auth/forgot">Ask for a new link</NavLink>
+          <NavLink to="/auth/forgot">{t("askForANewLink")}</NavLink>
         </p>
       </AuthFrame>
     );
@@ -120,8 +123,8 @@ const ResetAccountPage = () => {
   const steps = resetAccountSteps(check);
 
   return (
-    <AuthFrame>
-      <h1 className="auth-title">Reset your account</h1>
+    <AuthFrame languageSwitch={!made}>
+      <h1 className="auth-title">{t("resetYourAccount")}</h1>
       {made ? (
         <>
           <RecoveryKeyStep recoveryKey={made.recoveryKey} email={check.email} onConfirmed={setSaved} />
@@ -132,7 +135,7 @@ const ResetAccountPage = () => {
           )}
           {steps.needsTwoFactor && !unsure && (
             <Form layout="vertical" requiredMark={false}>
-              <Form.Item label="Two-factor code (or a recovery code)" extra={steps.twoFactorNote}>
+              <Form.Item label={t("twoFactorCodeOrA")} extra={steps.twoFactorNote}>
                 <Input
                   value={twoFactorCode}
                   onChange={(event) => setTwoFactorCode(event.target.value)}
@@ -144,7 +147,7 @@ const ResetAccountPage = () => {
           )}
           {unsure ? (
             <Button className="auth-submit" type="primary" onClick={() => navigate("/auth/login")} block>
-              Go to sign in
+              {t("goToSignIn")}
             </Button>
           ) : (
             <Button
@@ -156,43 +159,43 @@ const ResetAccountPage = () => {
               onClick={reset}
               block
             >
-              Reset my account
+              {t("resetMyAccount")}
             </Button>
           )}
         </>
       ) : (
         <Form layout="vertical" onFinish={prepare} requiredMark={false}>
           <p className="auth-note">
-            For {check.email}. Have your recovery key? <NavLink to="/auth/recover">Use it instead</NavLink>: nothing is lost.
+            {t("forHaveYourRecoveryKey", { email: check.email })}{" "}<NavLink to="/auth/recover">{t("useItInstead")}</NavLink>{t("nothingIsLost")}
           </p>
           <Alert
             type="error"
             showIcon
             style={{ marginBottom: 16 }}
-            message="This can't be undone"
+            message={t("thisCantBeUndone")}
             description={
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {steps.warnings.map((warning) => (
                   <li key={warning}>{warning}</li>
                 ))}
-                <li>Your account, your companies and your family stay. Company items come back from your company.</li>
+                <li>{t("yourAccountYourCompaniesAnd")}</li>
               </ul>
             }
           />
-          <Form.Item name="password" label="New master password" rules={[{ required: true, message: "Choose a master password" }]}>
-            <Input.Password placeholder="At least 12 characters" autoComplete="new-password" />
+          <Form.Item name="password" label={t("newMasterPassword")} rules={[{ required: true, message: t("chooseAMasterPassword") }]}>
+            <Input.Password placeholder={t("atLeast12Characters")} autoComplete="new-password" />
           </Form.Item>
           <Form.Item
             name="confirmPassword"
-            label="Type it again"
+            label={t("typeItAgain")}
             dependencies={["password"]}
             rules={[
-              { required: true, message: "Type it again" },
+              { required: true, message: t("typeItAgain") },
               ({ getFieldValue }) => ({
                 validator(_, value) {
                   return !value || getFieldValue("password") === value
                     ? Promise.resolve()
-                    : Promise.reject(new Error("Passwords do not match"));
+                    : Promise.reject(new Error(t("passwordsDoNotMatch")));
                 },
               }),
             ]}
@@ -201,11 +204,11 @@ const ResetAccountPage = () => {
           </Form.Item>
           <Form.Item
             name="confirm"
-            label="Type RESET to confirm"
+            label={t("typeResetToConfirm")}
             rules={[
               {
                 validator: (_, value) =>
-                  value === "RESET" ? Promise.resolve() : Promise.reject(new Error("Type RESET in capitals")),
+                  value === "RESET" ? Promise.resolve() : Promise.reject(new Error(t("typeResetInCapitals"))),
               },
             ]}
           >
@@ -217,10 +220,10 @@ const ResetAccountPage = () => {
             </p>
           )}
           <Button className="auth-submit" type="primary" danger htmlType="submit" loading={busy} block>
-            Continue
+            {t("continue")}
           </Button>
           <p className="auth-switch">
-            <NavLink to="/auth/login">Back to sign in</NavLink>
+            <NavLink to="/auth/login">{t("backToSignIn")}</NavLink>
           </p>
         </Form>
       )}

@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useLockStore } from "../../store/lockStore";
 import "./AppStatus.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 const CHECK_FOR_UPDATES_MS = 60 * 60 * 1000;
 // While locked, how often to try again when the person is typing their password.
@@ -72,18 +75,18 @@ const AppStatus = () => {
       {!online && (
         <div className="app-status is-offline" role="status">
           <DisconnectOutlined />
-          <span>You're offline. 2keevo needs a connection to show your vault.</span>
+          <span>{t("youreOffline2keevoNeedsA")}</span>
         </div>
       )}
       {needRefresh && !dismissed && (
         <div className="app-status is-update" role="status">
           <CloudOutlined />
-          <span>A new version of 2keevo is ready.</span>
+          <span>{t("aNewVersionOf2keevo")}</span>
           <Button size="small" type="primary" onClick={reload}>
-            Reload
+            {t("reload")}
           </Button>
           <Button size="small" type="text" onClick={() => setDismissed(true)}>
-            Later
+            {t("later")}
           </Button>
         </div>
       )}

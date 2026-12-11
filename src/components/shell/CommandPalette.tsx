@@ -22,6 +22,10 @@ import type { Note } from "../../store/noteStore";
 import { useVaultStore } from "../../store/vaultStore";
 import { CATEGORY_ORDER, categoryClass, categoryLabel } from "../../utils/noteCategory";
 import { searchText } from "../../utils/noteFields";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 interface Entry {
   key: string;
@@ -72,6 +76,7 @@ const CommandPalette = ({
       .slice(0, q ? MAX_ITEMS : 5)
       .map((note) => ({
         key: `item-${note.id}`,
+        // i18n-ignore: an id, shown through groupItems
         group: "Items",
         label: note.title,
         hint: categoryLabel(note.category),
@@ -83,54 +88,54 @@ const CommandPalette = ({
       ...CATEGORY_ORDER.map((category) => ({
         key: `new-${category}`,
         group: "Commands" as const,
-        label: `New ${categoryLabel(category).toLowerCase()}`,
-        hint: "Create",
+        label: t("new", { value: categoryLabel(category).toLowerCase() }),
+        hint: t("create"),
         icon: <span className={`palette-dot ${categoryClass(category)}`}><PlusOutlined /></span>,
         run: to({ new: category }),
       })),
-      { key: "go-all", group: "Commands", label: "All items", hint: "Go to", icon: <AppstoreOutlined />, run: to({}) },
-      { key: "go-fav", group: "Commands", label: "Favorites", hint: "Go to", icon: <StarOutlined />, run: to({ favorites: "true" }) },
+      { key: "go-all", group: "Commands" as const, label: t("allItems"), hint: t("goTo"), icon: <AppstoreOutlined />, run: to({}) },
+      { key: "go-fav", group: "Commands" as const, label: t("favorites"), hint: t("goTo"), icon: <StarOutlined />, run: to({ favorites: "true" }) },
       ...(!companyId
         ? [
-            { key: "go-shared", group: "Commands" as const, label: "Shared with me", hint: "Go to", icon: <UsergroupAddOutlined />, run: to({ shared: "true" }) },
-            { key: "go-health", group: "Commands" as const, label: "Security health", hint: "Go to", icon: <SafetyCertificateOutlined />, run: to({ health: "1" }) },
-            { key: "go-trash", group: "Commands" as const, label: "Trash", hint: "Go to", icon: <DeleteOutlined />, run: to({ trash: "true" }) },
+            { key: "go-shared", group: "Commands" as const, label: t("sharedWithMe"), hint: t("goTo"), icon: <UsergroupAddOutlined />, run: to({ shared: "true" }) },
+            { key: "go-health", group: "Commands" as const, label: t("securityHealth"), hint: t("goTo"), icon: <SafetyCertificateOutlined />, run: to({ health: "1" }) },
+            { key: "go-trash", group: "Commands" as const, label: t("trash"), hint: t("goTo"), icon: <DeleteOutlined />, run: to({ trash: "true" }) },
             {
               key: "import-passwords",
               group: "Commands" as const,
-              label: "Import passwords from Google, Chrome, Firefox…",
-              hint: "Import",
+              label: t("importPasswordsFromGoogleChrome"),
+              hint: t("hintImport"),
               icon: <KeyOutlined />,
               run: () => setImportOpen(true),
             },
             {
               key: "import-authenticator",
               group: "Commands" as const,
-              label: "Import authenticator codes from Google Authenticator",
-              hint: "Import",
+              label: t("importAuthenticatorCodesFromGoogle"),
+              hint: t("hintImport"),
               icon: <SafetyOutlined />,
               run: () => setAuthenticatorImportOpen(true),
             },
           ]
         : []),
       ...(companyId
-        ? [{ key: "vault-personal", group: "Commands" as const, label: "Switch to Personal vault", hint: "Vault", icon: <UserOutlined />, run: to({}, "/notes") }]
+        ? [{ key: "vault-personal", group: "Commands" as const, label: t("switchToPersonalVault"), hint: t("vault"), icon: <UserOutlined />, run: to({}, "/notes") }]
         : []),
       ...companies
         .filter((company) => company.memberStatus === "active" && company.id !== companyId)
         .map((company) => ({
           key: `vault-${company.id}`,
           group: "Commands" as const,
-          label: `Switch to ${company.name}`,
-          hint: "Vault",
+          label: t("switchTo", { name: company.name }),
+          hint: t("vault"),
           icon: <BankOutlined />,
           run: to({}, `/company/${company.id}`),
         })),
       {
         key: "theme",
-        group: "Commands",
-        label: mode === "light" ? "Switch to dark mode" : "Switch to light mode",
-        hint: "Theme",
+        group: "Commands" as const,
+        label: mode === "light" ? t("switchToDarkMode") : t("switchToLightMode"),
+        hint: t("theme"),
         icon: <BgColorsOutlined />,
         run: () => handleThemeChange(mode === "light" ? "dark" : "light"),
       },
@@ -180,7 +185,7 @@ const CommandPalette = ({
       style={{ top: "12vh" }}
       wrapClassName="palette-modal"
       destroyOnClose
-      aria-label="Search and commands"
+      aria-label={t("searchAndCommands")}
     >
       <div className="palette-input">
         <SearchOutlined />
@@ -189,19 +194,19 @@ const CommandPalette = ({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search items, or type a command…"
-          aria-label="Search items or commands"
+          placeholder={t("searchItemsOrTypeA")}
+          aria-label={t("searchItemsOrCommands")}
           aria-controls="palette-results"
           aria-activedescendant={entries[active] ? `palette-${entries[active].key}` : undefined}
           role="combobox"
           aria-expanded
         />
-        <kbd>Esc</kbd>
+        <kbd>{t("esc")}</kbd>
       </div>
       <div className="palette-results" id="palette-results" role="listbox" ref={listRef}>
-        {entries.length === 0 && <div className="palette-empty">No matches for “{query}”.</div>}
+        {entries.length === 0 && <div className="palette-empty">{t("noMatchesFor", { query })}</div>}
         {entries.map((entry, index) => {
-          const heading = entry.group !== lastGroup ? entry.group : null;
+          const heading = entry.group === lastGroup ? null : t(entry.group === "Items" ? "groupItems" : "groupCommands");
           lastGroup = entry.group;
           return (
             <div key={entry.key}>
@@ -226,14 +231,13 @@ const CommandPalette = ({
       </div>
       <div className="palette-foot">
         <span>
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> to move
+          <Trans t={t} i18nKey="toMove" components={{ kbd: <kbd />, kbd2: <kbd /> }} />
         </span>
         <span>
-          <kbd>Enter</kbd> to open
+          <Trans t={t} i18nKey="enterToOpen" components={{ kbd: <kbd /> }} />
         </span>
         <span>
-          <kbd>Esc</kbd> to close
+          <Trans t={t} i18nKey="escToClose" components={{ kbd: <kbd /> }} />
         </span>
       </div>
     </Modal>

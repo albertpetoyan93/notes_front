@@ -12,6 +12,11 @@ import {
   type ImportPlan,
   type ImportSource,
 } from "../../utils/passwordImport";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+
+const t = i18n.getFixedT(null, "shell");
 
 // The import API takes up to 1000 items and 5 MB per request; 200 keeps each request small.
 const BATCH = 200;
@@ -19,8 +24,6 @@ const PREVIEW_ROWS = 8;
 
 type Step = "pick" | "preview" | "importing" | "done";
 
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 // Import logins from Google Password Manager, Chrome or another manager's CSV export.
 const ImportPasswordsModal = () => {
@@ -67,11 +70,11 @@ const ImportPasswordsModal = () => {
     try {
       const next = planImport(await file.text(), summary);
       if (!next) {
-        setError("This file has no password column. Make sure you picked the passwords export (.csv).");
+        setError(t("thisFileHasNoPassword"));
         return;
       }
       if (!next.items.length && !next.duplicates.length) {
-        setError("No logins with a password were found in this file.");
+        setError(t("noLoginsWithAPassword"));
         return;
       }
       setFileName(file.name);
@@ -79,7 +82,7 @@ const ImportPasswordsModal = () => {
       setWithDuplicates(false);
       setStep("preview");
     } catch {
-      setError("Could not read this file. Export it again and pick the .csv file.");
+      setError(t("couldNotReadThisFile"));
     }
   };
 
@@ -102,7 +105,7 @@ const ImportPasswordsModal = () => {
         failed += response.failed?.length || 0;
       } catch (requestError: any) {
         failed += rows.length - start;
-        stopped = requestError?.message || "The connection was interrupted.";
+        stopped = requestError?.message || t("theConnectionWasInterrupted");
         break;
       }
       setDone(Math.min(start + BATCH, rows.length));
@@ -121,9 +124,9 @@ const ImportPasswordsModal = () => {
   const footer =
     step === "pick" ? null : step === "preview" ? (
       <>
-        <Button onClick={() => setStep("pick")}>Back</Button>
+        <Button onClick={() => setStep("pick")}>{t("back")}</Button>
         <Button type="primary" disabled={!rows.length} onClick={runImport}>
-          Import {plural(rows.length, "item")}
+          {t("importWhat", { what: plural(rows.length, "item") })}
         </Button>
       </>
     ) : step === "done" ? (
@@ -134,7 +137,7 @@ const ImportPasswordsModal = () => {
             nav.go({ health: "1" });
           }}
         >
-          Check Security health
+          {t("checkSecurityHealth")}
         </Button>
         <Button
           type="primary"
@@ -143,7 +146,7 @@ const ImportPasswordsModal = () => {
             nav.go();
           }}
         >
-          Done
+          {t("done")}
         </Button>
       </>
     ) : null;
@@ -155,7 +158,7 @@ const ImportPasswordsModal = () => {
       closable={step !== "importing"}
       maskClosable={step !== "importing"}
       keyboard={step !== "importing"}
-      title="Import passwords"
+      title={t("importPasswords")}
       width={560}
       footer={footer}
       destroyOnClose
@@ -169,13 +172,13 @@ const ImportPasswordsModal = () => {
             value={source}
             onChange={(event) => chooseSource(event.target.value)}
             options={IMPORT_SOURCES.map((item) => ({ value: item.id, label: item.label }))}
-            aria-label="Import from"
+            aria-label={t("importFrom")}
           />
           <ol className="import-steps">
             {sourceInfo.steps.map((text) => (
               <li key={text}>{text}</li>
             ))}
-            <li>Drop that file below.</li>
+            <li>{t("dropThatFileBelow")}</li>
           </ol>
           <Upload.Dragger
             accept=".csv,text/csv"
@@ -189,7 +192,7 @@ const ImportPasswordsModal = () => {
             <p className="ant-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p className="ant-upload-text">Drop the .csv file here, or click to choose it</p>
+            <p className="ant-upload-text">{t("dropTheCsvFileHere")}</p>
           </Upload.Dragger>
           {error && (
             <p className="import-error" role="alert">
@@ -197,8 +200,7 @@ const ImportPasswordsModal = () => {
             </p>
           )}
           <p className="import-privacy">
-            <LockOutlined /> The file is read on this device. Only the items you import are
-            sent to 2keevo, over HTTPS, and logins are stored encrypted.
+            <LockOutlined />{" "}{t("theFileIsReadOn")}
           </p>
         </div>
       )}
@@ -209,20 +211,20 @@ const ImportPasswordsModal = () => {
           <div className="import-stats">
             <div>
               <strong className="display-font">{plan.items.length}</strong>
-              <span>new</span>
+              <span>{t("new2")}</span>
             </div>
             <div>
               <strong className="display-font">{plan.duplicates.length}</strong>
-              <span>already in 2keevo</span>
+              <span>{t("alreadyIn2keevo")}</span>
             </div>
             <div>
               <strong className="display-font">{plan.skippedEmpty}</strong>
-              <span>empty, skipped</span>
+              <span>{t("emptySkipped")}</span>
             </div>
           </div>
 
           {plan.items.length > 0 && (
-            <ul className="import-preview" aria-label="First items to import">
+            <ul className="import-preview" aria-label={t("firstItemsToImport")}>
               {plan.items.slice(0, PREVIEW_ROWS).map((item) => (
                 <li key={item.key}>
                   <ItemIcon
@@ -230,31 +232,32 @@ const ImportPasswordsModal = () => {
                     note={{
                       title: item.title,
                       category: item.isNote ? "note" : "password",
-                      content: { customFields: [{ label: "URL", value: item.url }] },
+                      content: { customFields: [// i18n-ignore: matched by name to find the site
+                        { label: "URL", value: item.url }] },
                     }}
                   />
                   <span className="import-preview-title">{item.title}</span>
-                  <span className="import-preview-sub">{item.isNote ? "Secure note" : item.username}</span>
+                  <span className="import-preview-sub">{item.isNote ? t("secureNote") : item.username}</span>
                 </li>
               ))}
               {plan.items.length > PREVIEW_ROWS && (
-                <li className="import-preview-more">and {plan.items.length - PREVIEW_ROWS} more</li>
+                <li className="import-preview-more">{t("andMore", { value: plan.items.length - PREVIEW_ROWS })}</li>
               )}
             </ul>
           )}
 
           {plan.duplicates.length > 0 && (
             <Checkbox checked={withDuplicates} onChange={(event) => setWithDuplicates(event.target.checked)}>
-              Also import the {plural(plan.duplicates.length, "duplicate")} (same site and username)
+              {t("alsoImportDuplicates", { what: plural(plan.duplicates.length, "duplicate") })}
             </Checkbox>
           )}
 
           <label className="import-collection">
-            <span>Put them in a collection</span>
+            <span>{t("putThemInACollection")}</span>
             <Input
               value={collection}
               maxLength={100}
-              placeholder="No collection"
+              placeholder={t("noCollection")}
               allowClear
               onChange={(event) => setCollection(event.target.value)}
             />
@@ -266,7 +269,7 @@ const ImportPasswordsModal = () => {
         <div className="import-step import-progress" aria-live="polite">
           <Progress percent={Math.round((100 * done) / Math.max(rows.length, 1))} />
           <p>
-            Importing {done} of {rows.length}… Keep this window open.
+            {t("importingOfKeepThisWindow", { done, total: rows.length })}
           </p>
         </div>
       )}
@@ -279,22 +282,21 @@ const ImportPasswordsModal = () => {
             <WarningFilled className="import-result-icon is-bad" />
           )}
           <h3 className="display-font">
-            {result.imported ? `Imported ${plural(result.imported, "item")}` : "Nothing was imported"}
+            {result.imported ? t("importedWhat", { what: plural(result.imported, "item") }) : t("nothingWasImported")}
           </h3>
           {result.failed > 0 && (
             <p className="import-error">
-              <WarningFilled /> {plural(result.failed, "item")} could not be imported.
+              <WarningFilled /> {t("couldNotImport", { what: plural(result.failed, "item") })}
               {result.stopped ? ` ${result.stopped}` : ""}
             </p>
           )}
           {collection.trim() && result.imported > 0 && (
-            <p>You'll find them in the “{collection.trim()}” collection.</p>
+            <p>{t("youllFindThemInThe", { value: collection.trim() })}</p>
           )}
           <div className="import-warning">
             <WarningFilled />
             <span>
-              Delete <strong>{fileName}</strong> now. It holds your passwords in plain text, and
-              empty your Downloads trash too.
+              <Trans t={t} i18nKey="deleteNowItHoldsYour" values={{ fileName }} components={{ strong: <strong /> }} />
             </span>
           </div>
         </div>

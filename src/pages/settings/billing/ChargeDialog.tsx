@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useBillingStore } from "../../../store/billingStore";
 import { date, money as formatMoney, type Currency } from "./format";
 import { cardLabel, useChargeDialog } from "./intervalSwitch";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 type Row = { label: string; detail?: string; cents: number; minus?: boolean };
 
@@ -33,42 +36,42 @@ const ChargeDialog = () => {
   const rows: Row[] = [];
   if (preview.priceCents > 0) {
     rows.push({
-      label: `${request.planName}, ${yearly ? "yearly" : "monthly"}`,
+      label: yearly ? t("planYearly", { plan: request.planName }) : t("planMonthly", { plan: request.planName }),
       detail: period(preview.periodStart, preview.periodEnd),
       cents: preview.priceCents,
     });
   }
   if (preview.creditCents > 0) {
     rows.push({
-      label: request.kind === "interval" ? `Unused time on your ${yearly ? "monthly" : "yearly"} plan` : "Credit",
+      label: request.kind === "interval" ? yearly ? t("unusedTimeMonthly") : t("unusedTimeYearly") : t("credit"),
       cents: preview.creditCents,
       minus: true,
     });
   }
-  if (preview.discountCents > 0) rows.push({ label: "Discount", cents: preview.discountCents, minus: true });
+  if (preview.discountCents > 0) rows.push({ label: t("discount"), cents: preview.discountCents, minus: true });
 
   const title =
-    request.kind === "retry" ? "Pay the failed payment" : yearly ? "Switch to yearly billing" : "Switch to monthly billing";
+    request.kind === "retry" ? t("payTheFailedPayment") : yearly ? t("switchToYearlyBilling") : t("switchToMonthlyBilling");
   const subtitle =
     request.kind === "retry"
-      ? "Your last payment didn't go through. Nothing is locked yet."
+      ? t("yourLastPaymentDidntGo")
       : yearly
-        ? `${request.planName} · billed once a year`
-        : `${request.planName} · billed every month`;
+        ? t("billedOnceAYear", { plan: request.planName })
+        : t("billedEveryMonth", { plan: request.planName });
 
   let note: string;
   if (trialEndsAt) {
-    note = `Nothing is charged during your free days. The first payment is on ${date(trialEndsAt)}.`;
+    note = t("nothingIsChargedDuringYour", { value: date(trialEndsAt) });
   } else if (request.kind === "retry") {
-    note = "If this card no longer works, change it first. The payment then goes on the new card.";
+    note = t("ifThisCardNoLonger");
   } else if (leftover > 0) {
-    note = `The remaining ${money(leftover)} of credit is used for your next payments.`;
+    note = t("theRemainingOfCreditIs", { value: money(leftover) });
   } else {
-    note = `Renews ${preview.periodEnd ? `on ${date(preview.periodEnd)}` : "automatically"}. You can cancel anytime from Manage.`;
+    note = preview.periodEnd ? t("renewsOn", { value: date(preview.periodEnd) }) : t("renewsAutomatically");
   }
 
-  const confirmLabel = due > 0 ? `Pay ${money(due)}` : "Switch";
-  const cancelLabel = request.kind === "retry" ? "Not now" : yearly ? "Keep monthly" : "Keep yearly";
+  const confirmLabel = due > 0 ? t("pay", { value: money(due) }) : t("switch");
+  const cancelLabel = request.kind === "retry" ? t("notNow") : yearly ? t("keepMonthly") : t("keepYearly");
 
   const finish = () => {
     setError("");
@@ -82,15 +85,15 @@ const ChargeDialog = () => {
     try {
       if (request.kind === "retry") {
         await retryPayment(request.companyId);
-        message.success("Paid. Thank you!");
+        message.success(t("paidThankYou"));
       } else {
         await changeInterval(request.to, request.companyId, request.preview.prorationDate);
-        message.success(yearly ? "You're on yearly billing now" : "You're on monthly billing now");
+        message.success(yearly ? t("youreOnYearlyBillingNow") : t("youreOnMonthlyBillingNow"));
       }
       finish();
     } catch (err: any) {
       // Stay open: the reason (a declined card…) belongs next to the button that failed.
-      setError(err?.message || "Something went wrong. Nothing was charged.");
+      setError(err?.message || t("somethingWentWrongNothingWas"));
       setBusy(false);
     }
   };
@@ -100,7 +103,7 @@ const ChargeDialog = () => {
     try {
       await portal(request.companyId);
     } catch (err: any) {
-      setError(err?.message || "Could not open your card settings.");
+      setError(err?.message || t("couldNotOpenYourCard"));
       setBusy(false);
     }
   };
@@ -140,10 +143,10 @@ const ChargeDialog = () => {
           </div>
         ))}
         <div className="charge-total">
-          <span>{request.kind === "retry" ? "Due now" : "Due today"}</span>
+          <span>{request.kind === "retry" ? t("dueNow") : t("dueToday")}</span>
           <strong>{money(due)}</strong>
         </div>
-        {preview.taxCents > 0 && <small className="charge-tax">Includes {money(preview.taxCents)} VAT</small>}
+        {preview.taxCents > 0 && <small className="charge-tax">{t("includesVat", { value: money(preview.taxCents) })}</small>}
       </div>
 
       {(due > 0 || trialEndsAt) && (
@@ -151,7 +154,7 @@ const ChargeDialog = () => {
           <CreditCardOutlined aria-hidden />
           <span>{cardLabel(preview.card)}</span>
           <Button type="link" size="small" onClick={changeCard} disabled={busy}>
-            Change
+            {t("change")}
           </Button>
         </div>
       )}

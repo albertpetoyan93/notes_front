@@ -1,4 +1,7 @@
 import { isMigrationLink, parseMigrationLink, type MigratedAccount } from "./authenticatorMigration";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 // Authenticator (TOTP, RFC 6238) codes for the sites saved in the vault.
 // The key stays in the item; codes are made here, in the browser, and never stored.
@@ -8,6 +11,7 @@ import { isMigrationLink, parseMigrationLink, type MigratedAccount } from "./aut
 const TOTP_LABEL =
   /^(2fa|mfa|totp|otp|authenticator|two[- ]?factor)( (key|secret|code|seed|uri|url|link))?$/i;
 
+// i18n-ignore: a stored field name
 export const TOTP_FIELD_LABEL = "Authenticator key";
 
 export const isTotpLabel = (label?: string) => TOTP_LABEL.test(String(label || "").trim());
@@ -177,11 +181,11 @@ export const readQrImage = async (file: Blob): Promise<string> => {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("This browser cannot read images.");
+  if (!context) throw new Error(t("thisBrowserCannotReadImages"));
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close?.();
   const text = await readQrPixels(context.getImageData(0, 0, width, height));
-  if (!text) throw new Error("No QR code found in that image.");
+  if (!text) throw new Error(t("noQrCodeFoundIn"));
   return text;
 };
 
@@ -197,7 +201,7 @@ export interface KeyQr {
 export const keyQrAccounts = (text: string): KeyQr => {
   if (isMigrationLink(text)) {
     const batch = parseMigrationLink(text);
-    if (!batch.accounts.length) throw new Error("That transfer code holds no accounts.");
+    if (!batch.accounts.length) throw new Error(t("thatTransferCodeHoldsNo"));
     return {
       accounts: batch.accounts,
       part: batch.batchSize > 1 ? { index: batch.batchIndex + 1, size: batch.batchSize } : undefined,
@@ -205,7 +209,7 @@ export const keyQrAccounts = (text: string): KeyQr => {
   }
   const config = parseTotp(text);
   if (!config || !/^otpauth:\/\/totp\//i.test(text)) {
-    throw new Error("That QR code is not an authenticator code.");
+    throw new Error(t("thatQrCodeIsNot"));
   }
   return { accounts: [{ issuer: config.issuer, name: config.account, uri: text, problem: "" }] };
 };

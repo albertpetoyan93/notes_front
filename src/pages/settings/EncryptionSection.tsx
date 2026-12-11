@@ -17,6 +17,10 @@ import dayjsExtra from "../../utils/dayjs";
 import { masterPasswordProblems } from "../../utils/masterPassword";
 import { masterKeysFor } from "../../utils/vaultKeys";
 import "./RecoveryKeyStep.scss";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "settings");
 
 const downloadText = (name: string, text: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -57,13 +61,12 @@ export const RecoveryKeyStep = ({
       <div className="e2e-recovery-warning">
         <SafetyOutlined />
         <p>
-          This is the <strong>only way back</strong> if you forget your master password. 2keevo can't
-          reset it for you. Keep it <strong>outside 2keevo</strong>: on paper, or in another safe place.
+          <Trans t={t} i18nKey="thisIsTheOnlyWay" components={{ strong: <strong />, strong2: <strong /> }} />
         </p>
       </div>
 
       <div className="e2e-recovery-box">
-        <div className="e2e-recovery-key mono" aria-label="Recovery key">
+        <div className="e2e-recovery-key mono" aria-label={t("recoveryKey")}>
           {groups.map((group, index) => (
             <span className="e2e-recovery-group" key={index}>
               {group}
@@ -79,10 +82,10 @@ export const RecoveryKeyStep = ({
               navigator.clipboard
                 .writeText(recoveryKey)
                 .then(() => setCopied(true))
-                .catch(() => message.error("Couldn't copy. Select the key and copy it by hand."))
+                .catch(() => message.error(t("couldntCopySelectTheKey")))
             }
           >
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("copied") : t("copy")}
           </Button>
           <Button
             type="text"
@@ -90,21 +93,21 @@ export const RecoveryKeyStep = ({
             onClick={() =>
               downloadText(
                 "2keevo-recovery-key.txt",
-                `2keevo recovery key for ${email}\n\n${recoveryKey}\n\nUse it at app.2keevo.com/auth/recover if you forget your master password.\n`
+                t("recoveryKeyFile", { email, key: recoveryKey })
               )
             }
           >
-            Download .txt
+            {t("downloadTxt")}
           </Button>
         </div>
       </div>
 
       <div className="e2e-recovery-confirm">
         <Checkbox checked={saved} onChange={(event) => setSaved(event.target.checked)}>
-          I saved my recovery key somewhere safe, outside 2keevo
+          {t("iSavedMyRecoveryKey")}
         </Checkbox>
         <label className="e2e-field">
-          <span>Type the last 4 characters of the key to confirm</span>
+          <span>{t("typeTheLast4Characters")}</span>
           <Input
             value={typed}
             maxLength={4}
@@ -116,7 +119,7 @@ export const RecoveryKeyStep = ({
             suffix={matches ? <CheckCircleFilled style={{ color: "var(--colorSuccess)" }} /> : <span />}
             className="mono e2e-recovery-code"
           />
-          {wrong && <div className="e2e-recovery-hint is-error">That doesn't match the end of your key.</div>}
+          {wrong && <div className="e2e-recovery-hint is-error">{t("thatDoesntMatchTheEnd")}</div>}
         </label>
       </div>
     </div>
@@ -156,7 +159,7 @@ export const MasterPasswordModal = ({
 
   const proveCurrent = async () => {
     const signIn = await masterKeysFor(String(me?.email || ""), current);
-    if (!signIn) throw new Error("End-to-end encryption isn't on.");
+    if (!signIn) throw new Error(t("endToEndEncryptionIsnt"));
     return signIn.authKey;
   };
 
@@ -166,13 +169,13 @@ export const MasterPasswordModal = ({
     setBusy(true);
     try {
       if (mode === "password") {
-        if (next !== repeat) throw new Error("The two passwords don't match.");
+        if (next !== repeat) throw new Error(t("theTwoPasswordsDontMatch"));
         const found = await masterPasswordProblems(next);
-        if (found.length) throw new Error(`Your master password needs ${found.join(", and ")}.`);
+        if (found.length) throw new Error(t("yourMasterPasswordNeeds", { value: found.join(i18n.t("auth:needJoin")) }));
         const currentAuthKey = await proveCurrent();
         const change = await relockForPassword(next, keys.userKey);
         await fetcherPost("/api/auth/e2e/master-password", { ...change, currentAuthKey });
-        message.success("Master password changed. Other devices were signed out.");
+        message.success(t("masterPasswordChangedOtherDevices"));
         if (me?.mustChangeMasterPassword) setStore({ me: { ...me, mustChangeMasterPassword: false } });
         onClose();
       } else if (!newRecovery) {
@@ -184,11 +187,11 @@ export const MasterPasswordModal = ({
           recoveryProtectedUserKey: newRecovery.recoveryProtectedUserKey,
           recoveryAuth: newRecovery.recoveryAuth,
         });
-        message.success("New recovery key saved. The old one no longer works.");
+        message.success(t("newRecoveryKeySavedThe"));
         onClose();
       }
     } catch (submitError: any) {
-      setError(submitError?.message || "Something went wrong.");
+      setError(submitError?.message || t("somethingWentWrong"));
     } finally {
       setBusy(false);
     }
@@ -201,8 +204,8 @@ export const MasterPasswordModal = ({
       closable={!forced}
       zIndex={forced ? 1200 : undefined}
       cancelButtonProps={forced ? { style: { display: "none" } } : undefined}
-      title={forced ? "Choose your own master password" : mode === "password" ? "Change master password" : "New recovery key"}
-      okText={mode === "password" ? "Change it" : newRecovery ? "Save new recovery key" : "Continue"}
+      title={forced ? t("chooseYourOwnMasterPassword") : mode === "password" ? t("changeMasterPassword") : t("newRecoveryKey")}
+      okText={mode === "password" ? t("changeIt") : newRecovery ? t("saveNewRecoveryKey") : t("continue")}
       okButtonProps={{
         loading: busy,
         disabled: !current || (mode === "password" ? !next || !repeat : !!newRecovery && !confirmed),
@@ -213,30 +216,29 @@ export const MasterPasswordModal = ({
       width={520}
     >
       <div className="e2e-step">
-        {!keys && <Alert type="warning" showIcon message="Unlock your vault first." />}
+        {!keys && <Alert type="warning" showIcon message={t("unlockYourVaultFirst")} />}
         {forced && (
           <p className="e2e-note">
-            A company admin reset your master password. Type the temporary one they gave you, then
-            choose a new one only you know.
+            {t("aCompanyAdminResetYour")}
           </p>
         )}
         {!newRecovery && (
           <label className="e2e-field">
-            <span>Current master password</span>
+            <span>{t("currentMasterPassword")}</span>
             <Input.Password autoFocus value={current} autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)} />
           </label>
         )}
         {mode === "password" && (
           <>
             <label className="e2e-field">
-              <span>New master password</span>
+              <span>{t("newMasterPassword")}</span>
               <Input.Password value={next} autoComplete="new-password" onChange={(event) => setNext(event.target.value)} />
             </label>
             <label className="e2e-field">
-              <span>Type it again</span>
+              <span>{t("typeItAgain")}</span>
               <Input.Password value={repeat} autoComplete="new-password" onChange={(event) => setRepeat(event.target.value)} />
             </label>
-            <p className="e2e-note">Your items aren't re-encrypted, so this is instant. Other devices sign in again.</p>
+            <p className="e2e-note">{t("yourItemsArentReEncrypted")}</p>
           </>
         )}
         {mode === "recovery" && newRecovery && (
@@ -261,10 +263,9 @@ const EncryptionSection = () => {
 
   return (
     <section className="security-section">
-      <h2>End-to-end encryption</h2>
+      <h2>{t("endToEndEncryption")}</h2>
       <p className="security-section-note">
-        Your items are encrypted in your browser with keys made from your master password, so
-        nobody else, not even 2keevo, can read them.
+        {t("yourItemsAreEncryptedIn")}
       </p>
       <div className="manage-list">
         <div className="manage-row">
@@ -273,16 +274,16 @@ const EncryptionSection = () => {
           </span>
           <div className="manage-main">
             <strong>
-              Master password <Tag color="green">On</Tag>
+              {t("masterPassword")}{" "}<Tag color="green">{t("on")}</Tag>
             </strong>
             <span>
-              {me?.e2eSince ? `On since ${dayjsExtra(me.e2eSince).format("D MMM YYYY")}. ` : ""}
-              Nobody else can reset it, your company included: your recovery key is the only way back.
+              {me?.e2eSince ? t("onSince", { date: dayjsExtra(me.e2eSince).format("D MMM YYYY") }) : ""}
+              {t("nobodyElseCanResetIt")}
             </span>
           </div>
           <div className="manage-actions">
-            <Button onClick={() => setMode("password")}>Change master password</Button>
-            <Button onClick={() => setMode("recovery")}>New recovery key</Button>
+            <Button onClick={() => setMode("password")}>{t("changeMasterPassword")}</Button>
+            <Button onClick={() => setMode("recovery")}>{t("newRecoveryKey")}</Button>
           </div>
         </div>
         {print && (
@@ -293,8 +294,7 @@ const EncryptionSection = () => {
             <div className="manage-main">
               <strong className="mono">{print}</strong>
               <span>
-                Your key fingerprint. When someone shares with you, they can check they have the
-                right key by comparing this with you, by phone or in person.
+                {t("yourKeyFingerprintWhenSomeone")}
               </span>
             </div>
           </div>

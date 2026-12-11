@@ -3,20 +3,23 @@ import { Modal } from "antd";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { canShareScreen, canUseCamera, readQrPixels } from "../../utils/totp";
 import "./QrCameraModal.scss";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "shell");
 
 const screenError = (error: unknown) => {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError") return "Screen sharing was stopped or not allowed.";
-  return "This browser could not share the screen.";
+  if (name === "NotAllowedError") return t("screenSharingWasStoppedOr");
+  return t("thisBrowserCouldNotShare");
 };
 
 const cameraError = (error: unknown) => {
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "SecurityError")
-    return "Camera access is blocked. Allow the camera for this site in the browser's settings and try again.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera was found on this device.";
-  if (name === "NotReadableError") return "The camera is busy in another app. Close it and try again.";
-  return "The camera could not be started.";
+    return t("cameraAccessIsBlockedAllow");
+  if (name === "NotFoundError" || name === "OverconstrainedError") return t("noCameraWasFoundOn");
+  if (name === "NotReadableError") return t("theCameraIsBusyIn");
+  return t("theCameraCouldNotBe");
 };
 
 interface QrCameraModalProps {
@@ -37,7 +40,7 @@ interface QrCameraModalProps {
 // this device and never stored.
 const QrCameraModal = ({
   open,
-  title = "Scan a QR code",
+  title = t("scanAQrCode"),
   status,
   continuous,
   source = "camera",
@@ -102,14 +105,14 @@ const QrCameraModal = ({
     (async () => {
       try {
         if (screen) {
-          if (!canShareScreen()) throw new Error("no screen sharing");
+          if (!canShareScreen()) throw new Error(t("noScreenSharing"));
           stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: { frameRate: 5 } });
           // "Stop sharing" in the browser's bar closes the scanner.
           stream.getVideoTracks()[0]?.addEventListener("ended", () => {
             if (!stopped) closer.current();
           });
         } else {
-          if (!canUseCamera()) throw new Error("no camera");
+          if (!canUseCamera()) throw new Error(t("noCamera"));
           stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
             video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -165,18 +168,18 @@ const QrCameraModal = ({
             ref={video}
             muted
             playsInline
-            aria-label={source === "screen" ? "Shared screen" : "Camera picture"}
+            aria-label={source === "screen" ? t("sharedScreen") : t("cameraPicture")}
           />
           {source === "camera" && <span className="qr-camera-frame" aria-hidden="true" />}
           {starting && (
             <span className="qr-camera-starting">
               {source === "screen" ? (
                 <>
-                  <DesktopOutlined /> Choose the window or tab that shows the QR code…
+                  <DesktopOutlined />{" "}{t("chooseTheWindowOrTab")}
                 </>
               ) : (
                 <>
-                  <CameraOutlined /> Starting the camera…
+                  <CameraOutlined />{" "}{t("startingTheCamera")}
                 </>
               )}
             </span>
@@ -185,8 +188,8 @@ const QrCameraModal = ({
       )}
       <p className="qr-camera-hint">
         {source === "screen"
-          ? "Share the window or tab with the QR code. It's read on this device; nothing is recorded or uploaded."
-          : "Hold the QR code inside the frame. It's read on this device; nothing is recorded or uploaded."}
+          ? t("shareTheWindowOrTab")
+          : t("holdTheQrCodeInside")}
       </p>
       {status && <div className="qr-camera-status" aria-live="polite">{status}</div>}
     </Modal>

@@ -7,6 +7,9 @@ import type { Note } from "../../store/noteStore";
 import dayjsExtra from "../../utils/dayjs";
 import { fileSize } from "../../utils/fileSize";
 import { itemKeyOf } from "../../utils/vaultItems";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 const MAX_BYTES = 100 * 1024 * 1024;
 
@@ -35,8 +38,8 @@ const upload = (target: SignedUrl, body: Blob, onProgress: (percent: number) => 
     xhr.open("PUT", absolute(target.url));
     Object.entries(target.headers || {}).forEach(([name, value]) => xhr.setRequestHeader(name, value));
     xhr.upload.onprogress = (event) => event.lengthComputable && onProgress(Math.round((event.loaded / event.total) * 100));
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("The upload failed. Try again.")));
-    xhr.onerror = () => reject(new Error("The upload failed. Check your connection and try again."));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(t("theUploadFailedTryAgain"))));
+    xhr.onerror = () => reject(new Error(t("theUploadFailedCheckYour")));
     xhr.send(body);
   });
 
@@ -75,7 +78,7 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
   const add = async (list: FileList | File[]) => {
     for (const file of Array.from(list)) {
       if (file.size > MAX_BYTES) {
-        message.error(`${file.name} is over 100 MB.`);
+        message.error(t("isOver100Mb", { name: file.name }));
         continue;
       }
       setUploading({ name: file.name, percent: 0 });
@@ -85,10 +88,10 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
         const sealed = await encryptFile(key, String(note.e2eId), id, file, file.name);
         await upload(target, sealed.body, (percent) => setUploading({ name: file.name, percent }));
         await fetcherPost(`/api/attachments/${id}/done`, { encMeta: sealed.encMeta, wrappedKey: sealed.wrappedKey });
-        message.success(`${file.name} added`);
+        message.success(t("added", { name: file.name }));
       } catch (error: any) {
         // Storage limits open the upgrade prompt on their own.
-        if (error?.code !== "plan_limit") message.error(error?.message || `Could not add ${file.name}`);
+        if (error?.code !== "plan_limit") message.error(error?.message || t("couldNotAdd", { name: file.name }));
         break;
       } finally {
         setUploading(null);
@@ -102,7 +105,7 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
     try {
       const target: SignedUrl = await fetcherGet(`/api/attachments/${file.id}/download`);
       const response = await fetch(absolute(target.url));
-      if (!response.ok) throw new Error("The file couldn't be downloaded.");
+      if (!response.ok) throw new Error(t("theFileCouldntBeDownloaded"));
       const blob = await decryptFile(
         await itemKeyOf(note),
         String(note.e2eId),
@@ -120,7 +123,7 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (error: any) {
-      message.error(error?.message === "decrypt-failed" ? "This file can't be opened: it was changed or damaged." : error?.message || "Could not open the file");
+      message.error(error?.message === "decrypt-failed" ? t("thisFileCantBeOpened") : error?.message || t("couldNotOpenTheFile"));
     } finally {
       setBusy(null);
     }
@@ -128,17 +131,17 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
 
   const remove = (file: Opened) =>
     Modal.confirm({
-      title: `Delete ${file.meta?.name || "this file"}?`,
-      content: "It's deleted for everyone who can open this item. Version history doesn't keep files.",
-      okText: "Delete",
+      title: t("deleteFileTitle", { name: file.meta?.name || t("thisFile") }),
+      content: t("itsDeletedForEveryoneWho"),
+      okText: t("delete"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await fetcherDelete(`/api/attachments/${file.id}`);
-          message.success("File deleted");
+          message.success(t("fileDeleted"));
           await load();
         } catch (error: any) {
-          message.error(error?.message || "Could not delete the file");
+          message.error(error?.message || t("couldNotDeleteTheFile"));
         }
       },
     });
@@ -155,7 +158,7 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
   return (
     <section
       className={`fields-card attachments-card${dragging ? " is-dragging" : ""}`}
-      aria-label="Files"
+      aria-label={t("files")}
       onDragOver={(event) => {
         if (!editable) return;
         event.preventDefault();
@@ -166,11 +169,11 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
     >
       <div className="attachments-head">
         <span className="field-label">
-          <PaperClipOutlined /> Files{files.length ? ` (${files.length})` : ""}
+          <PaperClipOutlined /> {t("files")}{files.length ? ` (${files.length})` : ""}
         </span>
         {editable && (
           <Button size="small" icon={<PlusOutlined />} disabled={!!uploading} onClick={() => input.current?.click()}>
-            Add file
+            {t("addFile")}
           </Button>
         )}
         <input
@@ -191,28 +194,28 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
             <FileOutlined />
           </span>
           <div className="attachment-text">
-            <strong>{file.meta?.name || "File can't be opened"}</strong>
+            <strong>{file.meta?.name || t("fileCantBeOpened")}</strong>
             <span>
-              {fileSize(file.meta?.size ?? file.size)} · added {dayjsExtra(file.createdAt).format("D MMM YYYY")}
+              {fileSize(file.meta?.size ?? file.size)} · {t("addedOn", { date: dayjsExtra(file.createdAt).format("D MMM YYYY") })}
             </span>
           </div>
-          <Tooltip title="Download">
+          <Tooltip title={t("download")}>
             <Button
               type="text"
               size="small"
-              aria-label={`Download ${file.meta?.name || "file"}`}
+              aria-label={t("downloadName", { name: file.meta?.name || t("fileWord") })}
               icon={busy === `get-${file.id}` ? <LoadingOutlined /> : <DownloadOutlined />}
               disabled={!file.meta || busy === `get-${file.id}`}
               onClick={() => download(file)}
             />
           </Tooltip>
           {editable && (
-            <Tooltip title="Delete">
+            <Tooltip title={t("delete")}>
               <Button
                 type="text"
                 size="small"
                 danger
-                aria-label={`Delete ${file.meta?.name || "file"}`}
+                aria-label={t("deleteName", { name: file.meta?.name || t("fileWord") })}
                 icon={<DeleteOutlined />}
                 onClick={() => remove(file)}
               />
@@ -234,7 +237,7 @@ const AttachmentsCard = ({ note, editable }: { note: Note; editable: boolean }) 
       )}
 
       {editable && !files.length && !uploading && (
-        <p className="attachments-empty">Drop files here, up to 100 MB each. They're encrypted before they leave this device.</p>
+        <p className="attachments-empty">{t("dropFilesHereUpTo")}</p>
       )}
     </section>
   );

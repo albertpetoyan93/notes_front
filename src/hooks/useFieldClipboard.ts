@@ -5,6 +5,10 @@ import {
   clearLabel,
   scheduleClipboardClear,
 } from "../utils/clipboardClear";
+import i18n from "../i18n";
+import { fieldLabel } from "../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "items");
 
 // Copy and show/hide state for note fields, keyed by a per-field string.
 const useFieldClipboard = () => {
@@ -27,12 +31,12 @@ const useFieldClipboard = () => {
         }, 2000);
         message.success(
           clearsIn
-            ? `${label || "Text"} copied · clears in ${clearLabel(clearsIn)}`
-            : `${label || "Text"} copied`,
+            ? t("copiedClears", { label: label ? fieldLabel(label) : t("textWord"), time: clearLabel(clearsIn) })
+            : t("copiedDone", { label: label ? fieldLabel(label) : t("textWord") }),
           clearsIn ? 2.5 : 1.5
         );
       },
-      () => message.error("Failed to copy to clipboard")
+      () => message.error(t("failedToCopyToClipboard"))
     );
   }, []);
 

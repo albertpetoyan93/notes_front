@@ -60,6 +60,11 @@ import {
   type NoteField,
   type NotePasskey,
 } from "../../utils/noteFields";
+import i18n from "../../i18n";
+import { plural } from "../../i18n/count";
+import { fieldLabel } from "../../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "items");
 
 const { TextArea } = Input;
 
@@ -71,12 +76,19 @@ const generatePassword = (length = 20) => {
 };
 
 // Fields a new item starts with. [label, value] when the field has a usual default.
+// i18n-ignore: stored field names (translated on screen by fieldLabel)
 const TEMPLATES: Record<string, (string | [string, string])[]> = {
+  // i18n-ignore: stored field names
   password: ["Platform", "Username", "Email", "Password", "Key/Pass", "URL", TOTP_FIELD_LABEL],
+  // i18n-ignore: stored field names
   command: ["Command"],
+  // i18n-ignore: stored field names
   ssh: ["Host", ["Port", "22"], "Username", "Password", "SSH Key Path", "Connection String"],
+  // i18n-ignore: stored field names
   db: [["DB_HOST", "localhost"], ["DB_PORT", "5432"], "DB_USER", "DB_NAME", "DB_PASSWORD"],
+  // i18n-ignore: stored field names
   address: ["Full name", "Organization", "Email", "Phone", "Address", "Address 2", "City", "State", "Postal code", "Country"],
+  // i18n-ignore: stored field names
   card: ["Cardholder", "Brand", "Currency", "Number", "Expires", "CVV", "PIN"],
 };
 
@@ -93,19 +105,19 @@ const RecoveryHint = ({ value }: { value: string }) => {
   if (!value.trim()) {
     return (
       <span className="field-hint">
-        Paste the codes, or load the .txt file the site gave you.
+        {t("pasteTheCodesOrLoad")}
       </span>
     );
   }
   const codes = parseRecoveryCodes(value);
   if (!codes.length) {
-    return <span className="field-hint is-error">No codes found. Put one code per line.</span>;
+    return <span className="field-hint is-error">{t("noCodesFoundPutOne")}</span>;
   }
   const { left, total } = recoverySummary(codes);
   return (
     <span className="field-hint">
-      {total} {total === 1 ? "code" : "codes"}
-      {left < total ? `, ${total - left} used` : ""}
+      {plural(total, "code")}
+      {left < total ? t("used2", { value: total - left }) : ""}
     </span>
   );
 };
@@ -116,19 +128,19 @@ const TotpHint = ({ value }: { value: string }) => {
   const { config, code, left, period } = useTotp(value);
   if (!value.trim()) {
     return <span className="field-hint">
-        Paste the key, or a screenshot of the site's or Google Authenticator's QR code.
+        {t("pasteTheKeyOrA")}
       </span>;
   }
   if (!config) {
     return (
       <span className="field-hint is-error">
-        Not a valid key. Use the text key or an otpauth:// link.
+        {t("notAValidKeyUse")}
       </span>
     );
   }
   return (
     <span className="field-hint">
-      Code now <TotpCode code={code} left={left} period={period} size="sm" />
+      {t("codeNow")}{" "}<TotpCode code={code} left={left} period={period} size="sm" />
     </span>
   );
 };
@@ -170,6 +182,7 @@ const NoteEditor = ({
   const [passkeys, setPasskeys] = useState<NotePasskey[]>([]);
   const [shown, setShown] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState(false);
+  const [namingField, setNamingField] = useState<number | null>(null);
   const qrInput = useRef<HTMLInputElement>(null);
   const qrTarget = useRef<number | null>(null);
   const codesInput = useRef<HTMLInputElement>(null);
@@ -248,8 +261,8 @@ const NoteEditor = ({
     const who = [account.issuer, account.name].filter(Boolean).join(" · ");
     message.success(
       from && from > 1
-        ? `Added the key for ${who || "the account"} (from ${from} accounts in the QR code)`
-        : "Authenticator key read from the QR code"
+        ? t("addedTheKeyForFrom", { value: who || "the account", from })
+        : t("authenticatorKeyReadFromThe")
     );
   };
 
@@ -258,7 +271,7 @@ const NoteEditor = ({
     const qr = keyQrAccounts(text);
     const usable = qr.accounts.filter((account) => account.uri);
     if (!usable.length) {
-      throw new Error(qr.accounts[0]?.problem || "That QR code has no key that can be used.");
+      throw new Error(qr.accounts[0]?.problem || t("thatQrCodeHasNo"));
     }
     if (usable.length === 1 && qr.accounts.length === 1) {
       putKey(index, usable[0]);
@@ -282,7 +295,7 @@ const NoteEditor = ({
     try {
       applyQrText(index, await readQrImage(file));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : "Could not read that image");
+      message.error(error instanceof Error ? error.message : t("couldNotReadThatImage"));
     }
   };
 
@@ -293,7 +306,7 @@ const NoteEditor = ({
     try {
       applyQrText(index, text);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : "Could not read that QR code");
+      message.error(error instanceof Error ? error.message : t("couldNotReadThatQr"));
     }
   };
 
@@ -306,15 +319,15 @@ const NoteEditor = ({
 
   const applyCodesFile = async (index: number, file: File) => {
     try {
-      if (file.size > 100_000) throw new Error("That file is too large for recovery codes.");
+      if (file.size > 100_000) throw new Error(t("thatFileIsTooLarge"));
       const text = await file.text();
       const codes = parseRecoveryCodes(text);
-      if (!codes.length) throw new Error("No recovery codes found in that file.");
+      if (!codes.length) throw new Error(t("noRecoveryCodesFoundIn"));
       updateField(index, "value", normalizeRecoveryCodes(text));
       toggleShown(index, true);
-      message.success(`${codes.length} recovery codes loaded`);
+      message.success(t("recoveryCodesLoaded", { total: codes.length }));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : "Could not read that file");
+      message.error(error instanceof Error ? error.message : t("couldNotReadThatFile"));
     }
   };
 
@@ -361,10 +374,10 @@ const NoteEditor = ({
   // A blocked change: the server's wording, and a way to keep a personal copy.
   const offerCopy = (text: string, payload: Record<string, unknown>) =>
     Modal.confirm({
-      title: "This can't be saved here",
+      title: t("thisCantBeSavedHere"),
       content: text,
-      okText: "Copy to my personal vault",
-      cancelText: "Close",
+      okText: t("copyToMyPersonalVault"),
+      cancelText: t("close"),
       onOk: async () => {
         try {
           // A new personal item from the opened data: no collections.
@@ -412,7 +425,7 @@ const NoteEditor = ({
 
     // In a company's vault the company must be known: it decides whether a creator key copy is sent.
     if (requireCollection && !company) {
-      message.error("The company hasn't loaded yet. Try again in a moment.");
+      message.error(t("theCompanyHasntLoadedYet"));
       return;
     }
 
@@ -423,14 +436,14 @@ const NoteEditor = ({
       if (note && currentCompanyId && secretChanged(noteFields(note), fields)) {
         fetcherPost(`/api/notes/${note.id}/events`, { action: "password_changed" })
           .then((result: { tasksDone?: number }) => {
-            if (result?.tasksDone) message.success("Offboarding: “change this password” marked done");
+            if (result?.tasksDone) message.success(t("offboardingChangeThisPasswordMarked"));
           })
           .catch(() => undefined);
       }
       onSaved(saved);
     } catch (error: any) {
       // The axios interceptor reports the error; an ownership refusal also offers a copy.
-      const refused = ownershipMessage(error?.message || error?.response?.data?.message);
+      const refused = ownershipMessage(error);
       if (refused) offerCopy(refused, payload);
     } finally {
       setSaving(false);
@@ -463,29 +476,29 @@ const NoteEditor = ({
         <div className="detail-title">
           <Form.Item
             name="title"
-            rules={[{ required: true, message: "Give it a name" }]}
+            rules={[{ required: true, message: t("giveItAName") }]}
             style={{ marginBottom: 0 }}
           >
             <Input
               autoFocus={!note}
               className="title-input display-font"
-              placeholder={`${categoryLabel(category)} name`}
-              aria-label="Name"
+              placeholder={t("name2", { value: categoryLabel(category) })}
+              aria-label={t("name")}
             />
           </Form.Item>
         </div>
         <div className="detail-actions">
-          <Button onClick={onCancel}>Cancel</Button>
-          <Tooltip title="Ctrl + Enter">
+          <Button onClick={onCancel}>{t("cancel")}</Button>
+          <Tooltip title={t("ctrlEnter")}>
             <Button type="primary" loading={saving} onClick={save}>
-              {note ? "Save" : "Create"}
+              {note ? t("save") : t("create")}
             </Button>
           </Tooltip>
         </div>
       </div>
 
       <div className="editor-row">
-        <Form.Item name="category" label="Category">
+        <Form.Item name="category" label={t("category")}>
           <Select
             onChange={changeCategory}
             options={CATEGORY_ORDER.map((key) => ({ value: key, label: categoryLabel(key) }))}
@@ -493,7 +506,7 @@ const NoteEditor = ({
         </Form.Item>
         <Form.Item
           name="collectionIds"
-          label="Collections"
+          label={t("collections")}
           rules={
             requireCollection
               ? [
@@ -501,7 +514,7 @@ const NoteEditor = ({
                     validator: (_, value) =>
                       Array.isArray(value) && value.length
                         ? Promise.resolve()
-                        : Promise.reject(new Error("Choose a collection")),
+                        : Promise.reject(new Error(t("chooseACollection"))),
                   },
                 ]
               : undefined
@@ -510,14 +523,14 @@ const NoteEditor = ({
           <Select
             mode="multiple"
             allowClear
-            placeholder="No collection"
+            placeholder={t("noCollection")}
             disabled={!canChooseCollection}
             options={collectionOptions}
           />
         </Form.Item>
       </div>
 
-      <section className="fields-card" aria-label="Fields">
+      <section className="fields-card" aria-label={t("fields")}>
         {fields.map((field, index) => {
           const kind = cardFieldKind(field.label);
           const secret = isSecretField(field.label);
@@ -535,17 +548,20 @@ const NoteEditor = ({
             >
               <Input
                 className="field-label-input"
-                placeholder="Field name"
-                aria-label={`Field ${index + 1} name`}
-                value={field.label}
+                placeholder={t("fieldName")}
+                aria-label={t("fieldName2", { value: index + 1 })}
+                // Standard names read in the person's language until they click in to rename.
+                value={namingField === index ? field.label : fieldLabel(field.label)}
                 variant="borderless"
+                onFocus={() => setNamingField(index)}
+                onBlur={() => setNamingField(null)}
                 onChange={(event) => updateField(index, "label", event.target.value)}
               />
               <div className="field-value-input">
                 {kind === "brand" ? (
                   <Select
-                    placeholder="Brand"
-                    aria-label={field.label || "Brand"}
+                    placeholder={t("brand")}
+                    aria-label={fieldLabel(field.label) || t("brand")}
                     value={field.value || undefined}
                     style={{ width: "100%" }}
                     options={(field.value &&
@@ -559,8 +575,8 @@ const NoteEditor = ({
                   <Select
                     showSearch
                     allowClear
-                    placeholder="Currency"
-                    aria-label={field.label || "Currency"}
+                    placeholder={t("currency")}
+                    aria-label={fieldLabel(field.label) || t("currency")}
                     value={field.value || undefined}
                     style={{ width: "100%" }}
                     options={(field.value &&
@@ -574,15 +590,15 @@ const NoteEditor = ({
                   <Input
                     readOnly
                     className="mono recovery-masked"
-                    aria-label={`${field.label || "Recovery codes"}, hidden. Click to show.`}
+                    aria-label={t("hiddenClickToShow", { value: fieldLabel(field.label) || t("recoveryCodes") })}
                     value={"•".repeat(16)}
                     onClick={() => toggleShown(index, true)}
                   />
                 ) : recovery ? (
                   <TextArea
                     className="mono"
-                    aria-label={field.label || `Field ${index + 1}`}
-                    placeholder="One code per line"
+                    aria-label={fieldLabel(field.label) || t("field", { value: index + 1 })}
+                    placeholder={t("oneCodePerLine")}
                     autoSize={{ minRows: 3, maxRows: 10 }}
                     autoComplete="off"
                     spellCheck={false}
@@ -593,13 +609,13 @@ const NoteEditor = ({
                 ) : secret ? (
                   <Input.Password
                     className="mono"
-                    aria-label={field.label || `Field ${index + 1}`}
+                    aria-label={fieldLabel(field.label) || t("field", { value: index + 1 })}
                     placeholder={
                       kind === "cvv"
                         ? cvvPlaceholder(brand)
                         : totp
-                          ? "Key or otpauth:// link"
-                          : "Value"
+                          ? t("keyOrOtpauthLink")
+                          : t("value")
                     }
                     inputMode={kind === "cvv" ? "numeric" : undefined}
                     maxLength={kind === "cvv" ? (amex ? 4 : 3) : undefined}
@@ -616,13 +632,13 @@ const NoteEditor = ({
                 ) : (
                   <Input
                     className={kind ? "mono" : undefined}
-                    aria-label={field.label || `Field ${index + 1}`}
+                    aria-label={fieldLabel(field.label) || t("field", { value: index + 1 })}
                     placeholder={
                       kind === "number"
                         ? cardNumberPlaceholder(brand)
                         : kind === "expires"
-                          ? "MM/YY"
-                          : "Value"
+                          ? t("mmYy")
+                          : t("value")
                     }
                     inputMode={kind ? "numeric" : undefined}
                     maxLength={kind === "number" ? (amex ? 17 : 19) : kind === "expires" ? 5 : undefined}
@@ -638,19 +654,19 @@ const NoteEditor = ({
                       field.value && field.value.length < passwordRule.length ? " is-error" : ""
                     }`}
                   >
-                    At least {passwordRule.length} characters ({passwordRule.company} rule)
-                    {field.value ? ` · ${field.value.length} now` : ""}
+                    {t("atLeastCharactersRule", { total: passwordRule.length, company: passwordRule.company })}
+                    {field.value ? t("now", { total: field.value.length }) : ""}
                   </span>
                 )}
               </div>
               <div className="field-actions">
                 {recovery && (
                   <>
-                    <Tooltip title="Load from a .txt file">
+                    <Tooltip title={t("loadFromATxtFile")}>
                       <Button
                         type="text"
                         className="icon-btn"
-                        aria-label="Load recovery codes from a .txt file"
+                        aria-label={t("loadRecoveryCodesFromA")}
                         icon={<FileTextOutlined />}
                         onClick={() => {
                           codesTarget.current = index;
@@ -659,11 +675,11 @@ const NoteEditor = ({
                       />
                     </Tooltip>
                     {!!field.value && (
-                      <Tooltip title={shown.has(index) ? "Hide codes" : "Show codes"}>
+                      <Tooltip title={shown.has(index) ? t("hideCodes") : t("showCodes")}>
                         <Button
                           type="text"
                           className="icon-btn"
-                          aria-label={shown.has(index) ? "Hide codes" : "Show codes"}
+                          aria-label={shown.has(index) ? t("hideCodes") : t("showCodes")}
                           icon={shown.has(index) ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                           onClick={() => toggleShown(index, !shown.has(index))}
                         />
@@ -676,12 +692,12 @@ const NoteEditor = ({
                     trigger={["click"]}
                     menu={{
                       items: [
-                        { key: "image", icon: <PictureOutlined />, label: "From an image or screenshot" },
+                        { key: "image", icon: <PictureOutlined />, label: t("fromAnImageOrScreenshot") },
                         ...(canUseCamera()
-                          ? [{ key: "camera", icon: <CameraOutlined />, label: "With the camera" }]
+                          ? [{ key: "camera", icon: <CameraOutlined />, label: t("withTheCamera") }]
                           : []),
                         ...(canShareScreen()
-                          ? [{ key: "screen", icon: <DesktopOutlined />, label: "From the screen" }]
+                          ? [{ key: "screen", icon: <DesktopOutlined />, label: t("fromTheScreen") }]
                           : []),
                       ],
                       onClick: ({ key }) => {
@@ -694,22 +710,22 @@ const NoteEditor = ({
                       },
                     }}
                   >
-                    <Tooltip title="Scan the QR code">
+                    <Tooltip title={t("scanTheQrCode")}>
                       <Button
                         type="text"
                         className="icon-btn"
-                        aria-label="Scan the QR code"
+                        aria-label={t("scanTheQrCode")}
                         icon={<ScanOutlined />}
                       />
                     </Tooltip>
                   </Dropdown>
                 )}
                 {isPasswordField(field.label) && (
-                  <Tooltip title="Generate a strong password">
+                  <Tooltip title={t("generateAStrongPassword")}>
                     <Button
                       type="text"
                       className="icon-btn"
-                      aria-label="Generate a strong password"
+                      aria-label={t("generateAStrongPassword")}
                       icon={<SyncOutlined />}
                       onClick={() => {
                         updateField(index, "value", generatePassword());
@@ -718,11 +734,11 @@ const NoteEditor = ({
                     />
                   </Tooltip>
                 )}
-                <Tooltip title="Remove field">
+                <Tooltip title={t("removeField")}>
                   <Button
                     type="text"
                     className="icon-btn"
-                    aria-label={`Remove ${field.label || "field"}`}
+                    aria-label={t("remove2", { value: field.label || "field" })}
                     icon={<DeleteOutlined />}
                     onClick={() => setFields((current) => current.filter((_, at) => at !== index))}
                   />
@@ -737,7 +753,7 @@ const NoteEditor = ({
             className="field-add"
             onClick={() => setFields((current) => [...current, { label: "", value: "" }])}
           >
-            <PlusOutlined /> Add field
+            <PlusOutlined />{" "}{t("addField")}
           </button>
           {category === "password" && !hasTotpField && (
             <button
@@ -747,7 +763,7 @@ const NoteEditor = ({
                 setFields((current) => [...current, { label: TOTP_FIELD_LABEL, value: "" }])
               }
             >
-              <PlusOutlined /> Authenticator key
+              <PlusOutlined />{" "}{t("authenticatorKey")}
             </button>
           )}
           {category === "password" && !hasRecoveryField && (
@@ -759,7 +775,7 @@ const NoteEditor = ({
                 toggleShown(fields.length, true);
               }}
             >
-              <PlusOutlined /> Recovery codes
+              <PlusOutlined />{" "}{t("recoveryCodes")}
             </button>
           )}
         </div>
@@ -780,13 +796,13 @@ const NoteEditor = ({
         <QrCameraModal
           open={!!scanner}
           source={scanner?.source}
-          title={scanner?.source === "screen" ? "Scan the QR code on your screen" : "Scan the authenticator QR code"}
+          title={scanner?.source === "screen" ? t("scanTheQrCodeOn") : t("scanTheAuthenticatorQrCode")}
           onResult={applyCameraQr}
           onClose={() => setScanner(null)}
         />
         <Modal
           open={!!picker}
-          title="Which account goes in this item?"
+          title={t("whichAccountGoesInThis")}
           footer={null}
           width={480}
           onCancel={() => setPicker(null)}
@@ -796,9 +812,9 @@ const NoteEditor = ({
           {picker && (
             <>
               <p className="auth-import-hint">
-                This QR code holds {picker.qr.accounts.length} accounts. Choose the one for this item.
+                {t("thisQrCodeHoldsAccounts", { total: picker.qr.accounts.length })}
                 {picker.qr.part
-                  ? ` It's part ${picker.qr.part.index} of ${picker.qr.part.size} of the transfer; if the account isn't here, scan another part.`
+                  ? t("itsPartOfOfThe", { index: picker.qr.part.index, size: picker.qr.part.size })
                   : ""}
               </p>
               <ul className="auth-import-list key-picker-list">
@@ -817,7 +833,7 @@ const NoteEditor = ({
                         note={{ title: account.issuer || account.name, category: "password", content: {} }}
                       />
                       <span className="auth-import-account">
-                        <strong>{account.issuer || "No site name"}</strong>
+                        <strong>{account.issuer || t("noSiteName")}</strong>
                         <small>{account.problem || account.name}</small>
                       </span>
                     </button>
@@ -844,21 +860,21 @@ const NoteEditor = ({
       </section>
 
       {passkeys.length > 0 && (
-        <section className="fields-card passkeys-card" aria-label="Passkeys">
+        <section className="fields-card passkeys-card" aria-label={t("passkeys")}>
           {passkeys.map((passkey) => (
             <div key={passkey.credentialId} className="passkey-row">
               <span className="passkey-icon" aria-hidden="true">
                 <KeyOutlined />
               </span>
               <div className="passkey-text">
-                <strong>Passkey for {passkey.rpId}</strong>
-                <span>{passkey.userDisplayName || passkey.userName || "No account name"}</span>
+                <strong>{t("passkeyFor", { rpId: passkey.rpId })}</strong>
+                <span>{passkey.userDisplayName || passkey.userName || t("noAccountName")}</span>
               </div>
-              <Tooltip title="Removes it from 2keevo when you save. Also remove it in the site's security settings.">
+              <Tooltip title={t("removesItFrom2keevoWhen")}>
                 <Button
                   type="text"
                   className="icon-btn"
-                  aria-label={`Remove passkey for ${passkey.rpId}`}
+                  aria-label={t("removePasskeyFor", { rpId: passkey.rpId })}
                   icon={<DeleteOutlined />}
                   onClick={() =>
                     setPasskeys((current) =>
@@ -874,21 +890,21 @@ const NoteEditor = ({
 
       <Form.Item
         name="content"
-        label={fields.length ? "Notes" : "Content"}
-        rules={fields.length ? [] : [{ required: true, message: "Write something" }]}
+        label={fields.length ? t("notes") : t("content")}
+        rules={fields.length ? [] : [{ required: true, message: t("writeSomething") }]}
       >
         <TextArea
           autoSize={{ minRows: 3, maxRows: 14 }}
-          placeholder={fields.length ? "Anything else worth keeping (optional)" : "Write your note…"}
+          placeholder={fields.length ? t("anythingElseWorthKeepingOptional") : t("writeYourNote")}
         />
       </Form.Item>
 
-      <Form.Item name="tags" label="Tags">
-        <Select mode="tags" placeholder="Add tags, then press Enter" />
+      <Form.Item name="tags" label={t("tags")}>
+        <Select mode="tags" placeholder={t("addTagsThenPressEnter")} />
       </Form.Item>
 
       <div className="editor-switches">
-        <Form.Item name="isFavorite" valuePropName="checked" label="Favorite">
+        <Form.Item name="isFavorite" valuePropName="checked" label={t("favorite")}>
           <Switch />
         </Form.Item>
       </div>

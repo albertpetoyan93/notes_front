@@ -5,6 +5,9 @@ import { BrandLockup } from "../../components/header/LeftHeader";
 import { fetcherPost } from "../../configs/axios";
 import useAuth from "../../hooks/useAuth";
 import { findOpenVaultKeys } from "../../store/keyStore";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "auth");
 
 type Phase = "checking" | "confirm" | "done" | "error";
 
@@ -46,7 +49,7 @@ const KeevoConnectPage = () => {
   useEffect(() => {
     if (!nonce) {
       setPhase("error");
-      setError("Open this page from the 2keevo extension.");
+      setError(t("openThisPageFromThe"));
       return;
     }
 
@@ -57,12 +60,12 @@ const KeevoConnectPage = () => {
         setEmail(user?.email || "");
         setPhase("confirm");
       })
-      .catch((err: { message?: string }) => {
+      .catch((err: { message?: string; code?: string; response?: { data?: { code?: string } } }) => {
         if (cancelled) return;
         const message = err?.message || "";
-        if (/unauthorized|not authorized/i.test(message)) return;
+        if ((err?.response?.data?.code ?? err?.code) === "unauthorized") return;
         setPhase("error");
-        setError(message || "Could not check your account.");
+        setError(message || t("couldNotCheckYourAccount"));
       });
 
     return () => {
@@ -95,14 +98,14 @@ const KeevoConnectPage = () => {
       const accepted = await waitForExtension();
       if (!accepted) {
         setPhase("error");
-        setError("2keevo did not accept the sign-in. Reload the extension and try again.");
+        setError(t("2keevoDidNotAcceptThe"));
         return;
       }
       window.close();
       setPhase("done");
     } catch (err: any) {
       setPhase("error");
-      setError(err?.message || "Could not sign 2keevo in.");
+      setError(err?.message || t("couldNotSign2keevoIn"));
     } finally {
       setBusy(false);
     }
@@ -128,29 +131,29 @@ const KeevoConnectPage = () => {
     >
       <div style={{ width: "100%", maxWidth: 380, textAlign: "center" }}>
         <BrandLockup large />
-        {phase === "checking" && <p>Checking your account…</p>}
+        {phase === "checking" && <p>{t("checkingYourAccount")}</p>}
         {phase === "confirm" && (
           <>
             <h1 style={{ fontSize: 20, margin: "20px 0 8px" }}>
-              Sign in to 2keevo?
+              {t("signInTo2keevo")}
             </h1>
             <p style={{ marginBottom: 20 }}>
-              2keevo will use {email || "your website account"} on this browser.
+              {t("keevoWillUse", { account: email || t("yourWebsiteAccount") })}
             </p>
             <Button type="primary" loading={busy} onClick={allow} block>
-              Continue
+              {t("continue")}
             </Button>
             <Button type="text" disabled={busy} onClick={decline} block style={{ marginTop: 8 }}>
-              Decline
+              {t("decline")}
             </Button>
           </>
         )}
         {phase === "done" && (
           <>
             <h1 style={{ fontSize: 20, margin: "20px 0 8px" }}>
-              2keevo is signed in
+              {t("2keevoIsSignedIn")}
             </h1>
-            <p>You can close this window and open 2keevo.</p>
+            <p>{t("youCanCloseThisWindow")}</p>
           </>
         )}
         {phase === "error" && (

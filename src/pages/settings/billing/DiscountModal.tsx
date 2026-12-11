@@ -1,6 +1,9 @@
 import { Input, Modal, Segmented, message } from "antd";
 import { useState } from "react";
 import { useBillingStore, type BillingCompany, type DiscountRequestInput } from "../../../store/billingStore";
+import i18n from "../../../i18n";
+
+const t = i18n.getFixedT(null, "billing");
 
 /** The owner asks for 50% off Team; 2keevo reviews it. */
 const DiscountModal = ({
@@ -22,17 +25,17 @@ const DiscountModal = ({
   const send = async () => {
     if (!company) return;
     if (!form.organization.trim()) {
-      message.warning("Enter the organization's name");
+      message.warning(t("enterTheOrganizationsName"));
       return;
     }
     setSaving(true);
     try {
       await requestDiscount(company.id, form);
-      message.success("Request sent. We'll email you when it's reviewed.");
+      message.success(t("requestSentWellEmailYou"));
       setForm({ kind: "nonprofit", organization: "", website: "", note: "" });
       onClose();
     } catch (error: any) {
-      message.error(error?.message || "Could not send the request");
+      message.error(error?.message || t("couldNotSendTheRequest"));
     } finally {
       setSaving(false);
     }
@@ -40,9 +43,9 @@ const DiscountModal = ({
 
   return (
     <Modal
-      title="50% off Team for nonprofits and schools"
+      title={t("50OffTeamForNonprofits")}
       open={!!company}
-      okText="Send request"
+      okText={t("sendRequest")}
       confirmLoading={saving}
       onOk={send}
       onCancel={onClose}
@@ -50,9 +53,7 @@ const DiscountModal = ({
     >
       <div className="billing-discount-form">
         <p className="billing-hint">
-          Tell us about {company?.name || "the organization"}. Once approved,
-          Team costs half for as long as the company stays on it. It replaces
-          any other discount.
+          {t("tellUsAbout")}{" "}{company?.name || t("theOrganization")}{t("onceApprovedTeamCostsHalf")}
         </p>
         <Segmented
           value={form.kind}
@@ -60,13 +61,13 @@ const DiscountModal = ({
             setForm({ ...form, kind: value as DiscountRequestInput["kind"] })
           }
           options={[
-            { label: "Nonprofit", value: "nonprofit" },
-            { label: "School", value: "school" },
+            { label: t("nonprofit"), value: "nonprofit" },
+            { label: t("school"), value: "school" },
           ]}
         />
         <Input
           maxLength={200}
-          placeholder="Registered name of the organization"
+          placeholder={t("registeredNameOfTheOrganization")}
           value={form.organization}
           onChange={(event) =>
             setForm({ ...form, organization: event.target.value })
@@ -74,7 +75,7 @@ const DiscountModal = ({
         />
         <Input
           maxLength={255}
-          placeholder="Website, like https://example.org (optional)"
+          placeholder={t("websiteLikeHttpsExampleOrg")}
           value={form.website}
           onChange={(event) =>
             setForm({ ...form, website: event.target.value })
@@ -83,7 +84,7 @@ const DiscountModal = ({
         <Input.TextArea
           maxLength={2000}
           rows={3}
-          placeholder="Anything that helps us check, like a registration number (optional)"
+          placeholder={t("anythingThatHelpsUsCheck")}
           value={form.note}
           onChange={(event) => setForm({ ...form, note: event.target.value })}
         />

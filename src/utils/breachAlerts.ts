@@ -6,6 +6,9 @@ import type { Note } from "../store/noteStore";
 import { categoryKey } from "./noteCategory";
 import { noteFields, notePasskeys } from "./noteFields";
 import { rootHost } from "./rootHost";
+import i18n from "../i18n";
+
+const t = i18n.getFixedT(null, "items");
 
 export interface Breach {
   name: string;
@@ -75,11 +78,22 @@ export const matchBreaches = (breaches: Breach[], notes: Note[], dismissed: Set<
 
 /** "Passwords, email addresses and 2 more" for the alert text. */
 export const leakedSummary = (classes: string[]): string => {
+  // i18n-ignore: Have I Been Pwned's category names
   const wanted = ["Passwords", "Email addresses", "Usernames", "Phone numbers", "Names"];
   const picked = wanted.filter((item) => classes.includes(item));
   const rest = classes.length - picked.length;
-  const words = picked.map((item, index) => (index === 0 ? item : item.toLowerCase()));
-  if (!words.length) return classes.length === 1 ? "1 kind of data" : `${classes.length} kinds of data`;
-  if (rest > 0) return `${words.join(", ")} and ${rest} more`;
-  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0];
+  // The names above are Have I Been Pwned's; these are what the person reads.
+  const names: Record<string, string> = {
+    Passwords: t("dataPasswords"),
+    // i18n-ignore: Have I Been Pwned's name
+    "Email addresses": t("dataEmails"),
+    Usernames: t("dataUsernames"),
+    // i18n-ignore: Have I Been Pwned's name
+    "Phone numbers": t("dataPhones"),
+    Names: t("dataNames"),
+  };
+  const words = picked.map((item, index) => (index === 0 ? names[item] : names[item].toLowerCase()));
+  if (!words.length) return t("kindsOfData", { count: classes.length });
+  if (rest > 0) return t("andMore", { list: words.join(", "), rest });
+  return words.length > 1 ? t("andLast", { list: words.slice(0, -1).join(", "), last: words[words.length - 1] }) : words[0];
 };

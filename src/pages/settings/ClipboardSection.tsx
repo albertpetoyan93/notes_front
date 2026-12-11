@@ -9,6 +9,9 @@ import {
   requestClipboardRead,
   setClearSeconds,
 } from "../../utils/clipboardClear";
+import i18n from "../../i18n";
+
+const t = i18n.getFixedT(null, "settings");
 
 // How long a copied password or code stays on the clipboard. Saved in this browser.
 const ClipboardSection = () => {
@@ -26,10 +29,9 @@ const ClipboardSection = () => {
 
   return (
     <section className="security-section">
-      <h2>Clipboard</h2>
+      <h2>{t("clipboard")}</h2>
       <p className="security-section-note">
-        Copied passwords, codes and card numbers are removed from the clipboard after a while,
-        so they can't be pasted by mistake later. Things you copy afterwards are left alone.
+        {t("copiedPasswordsCodesAndCard")}
       </p>
       <div className="manage-list">
         <div className="manage-row">
@@ -37,11 +39,11 @@ const ClipboardSection = () => {
             <CopyOutlined />
           </span>
           <div className="manage-main">
-            <strong>Clear copied secrets</strong>
+            <strong>{t("clearCopiedSecrets")}</strong>
             <span>
               {seconds
-                ? `After ${clearLabel(seconds)}. Saved in this browser.`
-                : "Off. Copied secrets stay until you copy something else."}
+                ? t("afterSavedInThisBrowser", { value: clearLabel(seconds) })
+                : t("offCopiedSecretsStayUntil")}
             </span>
           </div>
           <div className="manage-actions">
@@ -49,10 +51,10 @@ const ClipboardSection = () => {
               value={seconds}
               onChange={choose}
               style={{ width: 130 }}
-              aria-label="Clear copied secrets after"
+              aria-label={t("clearCopiedSecretsAfter")}
               options={CLEAR_OPTIONS.map((value) => ({
                 value,
-                label: value ? `After ${clearLabel(value)}` : "Off",
+                label: value ? t("after", { value: clearLabel(value) }) : t("off"),
               }))}
             />
           </div>
@@ -65,20 +67,20 @@ const ClipboardSection = () => {
             </span>
             <div className="manage-main">
               <strong>
-                Clear after you switch apps{" "}
-                {permission === "granted" ? <Tag color="green">On</Tag> : <Tag>Off</Tag>}
+                {t("clearAfterYouSwitchApps")}{" "}
+                {permission === "granted" ? <Tag color="green">{t("on")}</Tag> : <Tag>{t("off")}</Tag>}
               </strong>
               <span>
                 {permission === "granted"
-                  ? "When you come back to 2keevo, it checks the clipboard and clears the secret if it's still there."
+                  ? t("whenYouComeBackTo")
                   : permission === "denied"
-                    ? "Blocked in this browser. Allow clipboard access for this site in the browser's site settings to turn it on."
-                    : "Browsers only let 2keevo clear the clipboard while its tab is open. Allow it to check the clipboard, and it also clears the secret when you come back after pasting elsewhere."}
+                    ? t("blockedInThisBrowserAllow")
+                    : t("browsersOnlyLet2keevoClear")}
               </span>
             </div>
             {permission === "prompt" && (
               <div className="manage-actions">
-                <Button onClick={() => requestClipboardRead().then(setPermission)}>Allow</Button>
+                <Button onClick={() => requestClipboardRead().then(setPermission)}>{t("allow")}</Button>
               </div>
             )}
           </div>

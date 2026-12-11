@@ -15,6 +15,11 @@ import {
   type SecretPayload,
 } from "../../utils/secretLink";
 import "./SendLinkModal.scss";
+import { Trans } from "react-i18next";
+import i18n from "../../i18n";
+import { fieldLabel } from "../../i18n/fieldLabel";
+
+const t = i18n.getFixedT(null, "secrets");
 
 interface Created {
   url: string;
@@ -94,7 +99,7 @@ const SendLinkModal = ({
       });
       onCreated?.();
     } catch (error: any) {
-      message.error(error?.message || "Could not create the link");
+      message.error(error?.message || t("couldNotCreateTheLink"));
     } finally {
       setBusy(false);
     }
@@ -112,20 +117,20 @@ const SendLinkModal = ({
     <Modal
       open={open}
       onCancel={onClose}
-      title={created ? "Your one-time link" : note ? `Send "${note.title}" as a link` : "New one-time link"}
+      title={created ? t("yourOneTimeLink") : note ? t("sendAsALink", { title: note.title }) : t("newOneTimeLink")}
       width={520}
       destroyOnHidden
       className="send-link-modal"
       footer={
         created ? (
           <Button type="primary" onClick={onClose}>
-            Done
+            {t("done")}
           </Button>
         ) : (
           <>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}>{t("cancel")}</Button>
             <Button type="primary" icon={<LinkOutlined />} loading={busy} disabled={empty} onClick={create}>
-              Create link
+              {t("createLink")}
             </Button>
           </>
         )
@@ -135,66 +140,63 @@ const SendLinkModal = ({
         <div className="send-link-done">
           <CheckCircleFilled className="send-link-ok" />
           <div className="send-link-url">
-            <Input readOnly value={created.url} aria-label="One-time link" onFocus={(event) => event.target.select()} />
+            <Input readOnly value={created.url} aria-label={t("oneTimeLink")} onFocus={(event) => event.target.select()} />
             <Button
               type="primary"
               icon={<CopyOutlined />}
-              onClick={() => clipboard.copy(created.url, "link", "Link", true)}
+              onClick={() => clipboard.copy(created.url, "link", t("linkWord"), true)}
             >
-              {clipboard.isCopied("link") ? "Copied" : "Copy"}
+              {clipboard.isCopied("link") ? t("copied") : t("copy2")}
             </Button>
           </div>
           <ul className="send-link-facts">
             <li>
-              Opens {created.maxViews === 1 ? "once" : `${created.maxViews} times`}, until{" "}
-              {dayjsExtra(created.expiresAt).format("D MMM, HH:mm")}. Then it stops working.
+              {t("opensTimes", { count: created.maxViews, until: dayjsExtra(created.expiresAt).format("D MMM, HH:mm") })}
             </li>
             {created.passphrase && (
               <li>
-                <LockOutlined /> Tell them the passphrase another way, for example by phone. Don't
-                send it with the link.
+                <LockOutlined />{" "}{t("tellThemThePassphraseAnother")}
               </li>
             )}
-            <li>You'll get a notification when it's opened.</li>
+            <li>{t("youllGetANotificationWhen")}</li>
             <li>
-              Changed your mind? Cancel it in <Link to="/links" onClick={onClose}>One-time links</Link>.
+              <Trans t={t} i18nKey="changedYourMindCancelIt" components={{ link: <Link to="/links" onClick={onClose} /> }} />
             </li>
           </ul>
           <p className="send-link-note">
-            2keevo can't read this secret: it was encrypted here, and the key is only in the link.
-            So this is the only time you see the link. Copy it now.
+            {t("2keevoCantReadThisSecret")}
           </p>
         </div>
       ) : (
         <div className="send-link-form">
           {note ? (
             <fieldset>
-              <legend>What to send</legend>
+              <legend>{t("whatToSend")}</legend>
               {fields.map((field, index) => (
                 <Checkbox
                   key={`${field.label}-${index}`}
                   checked={picked.has(index)}
                   onChange={(event) => toggle(index, event.target.checked)}
                 >
-                  {field.label}
-                  {isSecretField(field.label) && <span className="send-link-secret">secret</span>}
+                  {fieldLabel(field.label)}
+                  {isSecretField(field.label) && <span className="send-link-secret">{t("secret")}</span>}
                 </Checkbox>
               ))}
               {body && (
                 <Checkbox checked={withNotes} onChange={(event) => setWithNotes(event.target.checked)}>
-                  Notes
+                  {t("notes")}
                 </Checkbox>
               )}
             </fieldset>
           ) : (
             <label className="send-link-field">
-              <span>Secret</span>
+              <span>{t("secret2")}</span>
               <Input.TextArea
                 autoFocus
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 autoSize={{ minRows: 4, maxRows: 10 }}
-                placeholder="A password, an API key, a recovery code…"
+                placeholder={t("aPasswordAnApiKey")}
                 spellCheck={false}
               />
             </label>
@@ -202,42 +204,42 @@ const SendLinkModal = ({
 
           <div className="send-link-row">
             <label className="send-link-field">
-              <span>Stops working after</span>
+              <span>{t("stopsWorkingAfter")}</span>
               <Select value={hours} onChange={setHours} options={EXPIRY_OPTIONS} />
             </label>
             <label className="send-link-field">
-              <span>Can be opened</span>
+              <span>{t("canBeOpened")}</span>
               <Select
                 value={views}
                 onChange={setViews}
                 options={VIEW_OPTIONS.map((value) => ({
                   value,
-                  label: value === 1 ? "Once" : `${value} times`,
+                  label: value === 1 ? t("once") : t("times", { value }),
                 }))}
               />
             </label>
           </div>
 
           <label className="send-link-field">
-            <span>Passphrase (optional)</span>
+            <span>{t("passphraseOptional")}</span>
             <Input.Password
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
-              placeholder="Needed to open the link"
+              placeholder={t("neededToOpenTheLink")}
               autoComplete="new-password"
             />
-            <small>For extra safety, send the passphrase another way than the link.</small>
+            <small>{t("forExtraSafetySendThe")}</small>
           </label>
 
           <label className="send-link-field">
-            <span>Name for your list</span>
+            <span>{t("nameForYourList")}</span>
             <Input
               value={label}
               maxLength={100}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder="e.g. Wi-Fi password for Ana"
+              placeholder={t("eGWiFiPassword")}
             />
-            <small>Only you see this, in One-time links.</small>
+            <small>{t("onlyYouSeeThisIn")}</small>
           </label>
         </div>
       )}

@@ -1,7 +1,11 @@
+import i18n from "../../../i18n";
+import { formatNumber } from "../../../i18n/format";
 import { message } from "antd";
 import { useState } from "react";
 import type { Billing, BillingCompany, Interval } from "../../../store/billingStore";
 import dayjsExtra from "../../../utils/dayjs";
+
+const t = i18n.getFixedT(null, "billing");
 
 export type PaidPlan = "premium" | "family" | "team";
 
@@ -37,17 +41,26 @@ export const currencyOf = (subscription?: { currency?: string | null } | null): 
 
 export const money = (cents: number, currency: Currency = guessCurrency()) => {
   const value = Math.round(cents) / 100;
+  if (i18n.language === "fr") {
+    // "3,49 €", "30 $": no cents on a whole amount, as in English.
+    return formatNumber(value, {
+      style: "currency",
+      currency: currency.toUpperCase(),
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+    });
+  }
   const symbol = currency === "eur" ? "€" : "$";
   return value % 1 === 0 ? `${symbol}${value}` : `${symbol}${value.toFixed(2)}`;
 };
 
 /** "$30 a year" or "€3.49 a month". */
 export const perPeriod = (monthly: number, interval: Interval, currency: Currency = guessCurrency()) =>
-  interval === "year" ? `${money(monthly * 12, currency)} a year` : `${money(monthly, currency)} a month`;
+  interval === "year" ? t("aYear", { price: money(monthly * 12, currency) }) : t("aMonth", { price: money(monthly, currency) });
 
 /** What the price includes, in that currency. */
 export const taxNote = (currency: Currency = guessCurrency()) =>
-  currency === "eur" ? "Prices include VAT." : "Tax is added at checkout where it applies.";
+  currency === "eur" ? t("pricesIncludeVat") : t("taxAddedAtCheckout");
 
 export const date = (value: string | null) => (value ? dayjsExtra(value).format("D MMM YYYY") : "");
 export const shortDate = (value: string | null) => (value ? dayjsExtra(value).format("D MMM") : "");
@@ -55,13 +68,16 @@ export const shortDate = (value: string | null) => (value ? dayjsExtra(value).fo
 export const daysLeft = (value: string | null) =>
   value ? Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86400000)) : 0;
 
-export const days = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
-export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export { days, plural } from "../../../i18n/count";
+
+/** The server names plans in English; this is the plan's name on screen. */
+export const planLabel = (id: string, fallback: string) =>
+  id === "free" ? t("free") : id === "premium" ? t("premium") : id === "family" ? t("family") : id === "team" ? t("planTeam") : fallback;
 
 export const joinNames = (names: string[]) => {
-  if (names.length <= 1) return names[0] || "your company";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+  if (names.length <= 1) return names[0] || t("yourCompany");
+  if (names.length === 2) return t("twoNames", { first: names[0], second: names[1] });
+  return t("manyNames", { names: names.slice(0, -1).join(", "), last: names[names.length - 1] });
 };
 
 /** Live Team companies that cover this person's vault. */
@@ -88,7 +104,7 @@ export const useBusy = () => {
       if (done) message.success(done);
       if (!key.startsWith("pay")) setBusy(null);
     } catch (error: any) {
-      message.error(error?.message || "Something went wrong");
+      message.error(error?.message || t("somethingWentWrong"));
       setBusy(null);
     }
   };
