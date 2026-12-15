@@ -2,10 +2,6 @@ export type Language = "en" | "fr";
 
 const STORAGE_KEY = "keevo-language";
 
-/** French is on in development; a production build needs VITE_FRENCH_ENABLED=true. */
-export const frenchEnabled = (env: { DEV: boolean; VITE_FRENCH_ENABLED?: string } = import.meta.env) =>
-  Boolean(env.DEV) || env.VITE_FRENCH_ENABLED === "true";
-
 /** "fr", "fr-CA" or "EN-us" as a language we have, else null. */
 export const asLanguage = (value: unknown): Language | null => {
   const prefix = typeof value === "string" ? value.toLowerCase().split("-")[0] : "";
@@ -27,9 +23,7 @@ export const resolveLanguage = (input: {
   link?: unknown;
   stored?: unknown;
   browser?: unknown;
-  french: boolean;
 }): Language => {
-  if (!input.french) return "en";
   return asLanguage(input.account) || asLanguage(input.link) || asLanguage(input.stored) || asLanguage(input.browser) || "en";
 };
 

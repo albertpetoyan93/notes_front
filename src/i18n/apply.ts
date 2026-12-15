@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import axiosServices, { setRequestLanguage } from "../configs/axios";
 import dayjs from "../utils/dayjs";
 import i18n from "./index";
-import { asLanguage, frenchEnabled, languageFromLink, resolveLanguage, storedLanguage, storeLanguage, type Language } from "./language";
+import { asLanguage, languageFromLink, resolveLanguage, storedLanguage, storeLanguage, type Language } from "./language";
 
 const SETTINGS = "/api/auth/settings";
 
@@ -16,7 +16,7 @@ export const applyLanguage = (language: Language) => {
   i18n.changeLanguage(language);
   dayjs.locale(language);
   if (typeof document !== "undefined") document.documentElement.lang = language;
-  if (frenchEnabled()) storeLanguage(language);
+  storeLanguage(language);
   setRequestLanguage(language);
 };
 
@@ -36,7 +36,6 @@ export const startLanguage = () => {
       link,
       stored: storedLanguage(),
       browser: typeof navigator === "undefined" ? undefined : navigator.language,
-      french: frenchEnabled(),
     })
   );
   if (link) dropLinkLanguage();
@@ -61,7 +60,6 @@ export const chooseLanguage = async (language: Language, signedIn: boolean) => {
 
 /** After sign-in: the account's language wins; an account without one gets this one. */
 export const syncAccountLanguage = async (me: { locale?: string | null } | null | undefined) => {
-  if (!frenchEnabled()) return;
   if (unsaved) {
     applyLanguage(unsaved);
     await save(unsaved);

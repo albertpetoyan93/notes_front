@@ -145,4 +145,4 @@ t("movedToTrash", { title });
 
 The tests in `src/i18n/` fail on English written straight into a screen, missing keys and broken French punctuation. A line that must stay as it is gets `// i18n-ignore: <why>`.
 
-**French in production:** it is always on in development. A production build offers it only with `VITE_FRENCH_ENABLED=true`; leave it unset until the browser extension and the server are translated too.
+**French in production:** always on; there is no switch.

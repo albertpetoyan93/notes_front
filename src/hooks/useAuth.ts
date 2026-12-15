@@ -14,7 +14,6 @@ import { setNewAccountRecovery } from "../utils/newAccount";
 import { signupSource } from "../utils/signupSource";
 import { announceSignedOut } from "../utils/signOut";
 import { syncAccountLanguage } from "../i18n/apply";
-import { frenchEnabled } from "../i18n/language";
 import i18n from "../i18n";
 
 const t = i18n.getFixedT(null, "auth");
@@ -137,7 +136,7 @@ const useAuth = () => {
         ...newData,
         e2e: made.request,
         signupSource: signupSource() ?? undefined,
-        locale: frenchEnabled() ? i18n.language : undefined,
+        locale: i18n.language,
       });
       useKeyStore.getState().setKeys(made.unlocked);
       setNewAccountRecovery(made.recoveryKey, String(newData.email || ""));

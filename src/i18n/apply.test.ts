@@ -53,13 +53,6 @@ describe("syncAccountLanguage", () => {
     expect(patch).toHaveBeenCalledWith("/api/auth/settings", { locale: "fr" });
   });
 
-  it("saves nothing while French is switched off", async () => {
-    vi.stubEnv("DEV", false);
-    await syncAccountLanguage({ locale: null });
-    await syncAccountLanguage({ locale: "fr" });
-    expect(patch).not.toHaveBeenCalled();
-    expect(i18n.language).toBe("en");
-  });
 });
 
 describe("chooseLanguage", () => {
