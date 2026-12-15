@@ -1174,6 +1174,18 @@ kbd {
   .header-account .icon-btn[aria-label^="Switch to"] {
     display: none;
   }
+
+  // Phones: the globe alone, the same size as the bell.
+  .header-language {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+
+    .language-btn-code,
+    .language-btn-caret {
+      display: none;
+    }
+  }
 }
 
 // Narrow phones: there's no room for a search box beside the logo and the

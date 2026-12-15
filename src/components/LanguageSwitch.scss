@@ -1,0 +1,49 @@
+// The language switch: globe, code (EN / FR) and a small caret.
+.language-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--textMuted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+
+  .anticon-global {
+    font-size: 16px;
+  }
+
+  .language-btn-caret {
+    font-size: 9px;
+    opacity: 0.7;
+  }
+
+  &:hover,
+  &.ant-dropdown-open {
+    background: var(--surfaceHover);
+    color: var(--colorText);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6d5efc;
+    outline-offset: 2px;
+  }
+}
+
+.language-menu {
+  .ant-dropdown-menu {
+    min-width: 150px;
+  }
+
+  // Keeps the names lined up whether or not the row is ticked.
+  .language-menu-unchecked {
+    visibility: hidden;
+  }
+}

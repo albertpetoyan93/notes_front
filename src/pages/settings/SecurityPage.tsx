@@ -28,7 +28,6 @@ import { passwordProof } from "../../utils/vaultKeys";
 import "../company/CompanyPage.scss";
 import AutoLockSection from "./AutoLockSection";
 import EncryptionSection from "./EncryptionSection";
-import LanguageSection from "./LanguageSection";
 import ClipboardSection from "./ClipboardSection";
 import BreachEmailSection from "./BreachEmailSection";
 import PasskeysSection from "./PasskeysSection";
@@ -446,8 +445,6 @@ const SecurityPage = () => {
       <PasskeysSection />
 
       <EncryptionSection />
-
-      <LanguageSection />
 
       <AutoLockSection />
 

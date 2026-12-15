@@ -14,6 +14,7 @@ import {
 import { Badge, Button, Dropdown, Empty, Modal, Tooltip } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import LanguageSwitch from "../LanguageSwitch";
 import CompanyRequests from "../company/CompanyRequests";
 import axios from "../../configs/axios";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -105,6 +106,7 @@ const RightHeader = () => {
 
   return (
     <div className="header-account">
+      <LanguageSwitch className="header-language" />
       <Tooltip title={t(nextTheme === "dark" ? "switchToDark" : "switchToLight")}>
         <Button
           type="text"

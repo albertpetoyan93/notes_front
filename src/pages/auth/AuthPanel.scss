@@ -39,11 +39,25 @@
   color: #6d5efc;
 }
 
-.auth-language {
+// The language switch, as a white pill beside the theme button.
+.language-btn.auth-language {
   position: fixed;
-  top: 28px;
+  top: 20px;
   right: 72px;
   z-index: 2;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  &:hover,
+  &.ant-dropdown-open {
+    background: #fff;
+    color: #6d5efc;
+  }
 }
 
 .auth-panel {
@@ -254,6 +268,19 @@
 
 [data-theme="dark"] .auth-theme:hover {
   color: #a5b4fc;
+}
+
+[data-theme="dark"] .language-btn.auth-language {
+  background: #161d2e;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  &:hover,
+  &.ant-dropdown-open {
+    background: #161d2e;
+    color: #a5b4fc;
+  }
 }
 
 [data-theme="dark"] .auth-layout {
