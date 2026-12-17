@@ -361,7 +361,9 @@
   .auth-layout {
     padding: 24px 12px;
     align-items: flex-start;
-    padding-top: 48px;
+    // Below the language and theme buttons (fixed at 20px, 40px tall), so the
+    // logo doesn't run under them (the extension's 420px sign-in window, phones).
+    padding-top: 76px;
   }
 
   .auth-card {
