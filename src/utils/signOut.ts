@@ -11,13 +11,47 @@ const t = i18n.getFixedT(null, "auth");
 export const LOCK_EVENT_KEY = "keevo.lockEvent";
 export const SIGNED_OUT_PREFIX = "signedOut:";
 
-/** Tell the other tabs that this browser is signed out. */
-export const announceSignedOut = () => {
+/** How long a sign-out waits for the 2keevo extension to answer before leaving the page. */
+const EXTENSION_WAIT_MS = 300;
+
+/**
+ * Tell the 2keevo extension in this browser, if there is one, that the app
+ * signed out: it signs out too, rather than staying signed in and later asking
+ * to unlock. Its content script answers; done then, or after a moment without one.
+ */
+const tellExtension = (): Promise<void> =>
+  new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      resolve();
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      if (event.data?.source === "keevo-extension" && event.data?.type === "keevo-signed-out-ack") finish();
+    };
+    try {
+      window.addEventListener("message", onMessage);
+      timer = setTimeout(finish, EXTENSION_WAIT_MS);
+      window.postMessage({ source: "keevo-web", type: "keevo-signed-out" }, window.location.origin);
+    } catch {
+      finish();
+    }
+  });
+
+/**
+ * Tell the other tabs and the 2keevo extension that this browser is signed out.
+ * Resolves once the extension has heard (or did not answer in time), so a page
+ * about to reload can wait for it.
+ */
+export const announceSignedOut = (): Promise<void> => {
   try {
     window.localStorage.setItem(LOCK_EVENT_KEY, `${SIGNED_OUT_PREFIX}${Date.now()}`);
   } catch {
     /* Private window: the other tabs find out on their next request. */
   }
+  return tellExtension();
 };
 
 /** Only a refused refresh (401) ends the sign-in; offline or a server error (5xx) doesn't. */
@@ -35,7 +69,7 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
 /** Signed out without the person asking (the server refused): forget this tab's keys and tell the others. */
 export const signedOutHere = () => {
   forgetVaultKeys();
-  announceSignedOut();
+  void announceSignedOut();
 };
 
 /** A refused refresh: forget this tab's keys and tell the others always; leave for sign-in unless already there. */

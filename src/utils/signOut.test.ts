@@ -9,20 +9,28 @@ const fakeStorage = {
   removeItem: (key: string) => void storage.delete(key),
 };
 const listeners: Record<string, ((event: unknown) => void)[]> = {};
-vi.stubGlobal("window", {
+const posted: { message: unknown; origin: string }[] = [];
+const fakeWindow = {
   localStorage: fakeStorage,
   sessionStorage: fakeStorage,
-  location: { href: "" },
+  location: { href: "", origin: "https://app.2keevo.com" },
   addEventListener: (name: string, fn: (event: unknown) => void) => (listeners[name] ||= []).push(fn),
-  removeEventListener: () => undefined,
-});
+  removeEventListener: (name: string, fn: (event: unknown) => void) => {
+    listeners[name] = (listeners[name] || []).filter((item) => item !== fn);
+  },
+  postMessage: (message: unknown, origin: string) => void posted.push({ message, origin }),
+};
+vi.stubGlobal("window", fakeWindow);
 
 const { afterRefusedRefresh, announceSignedOut, endsSignIn, loginNotice, loginRedirect } = await import("./signOut");
 const { onLockEvent } = await import("./autoLock");
 const { useKeyStore } = await import("../store/keyStore");
 const { useNoteStore } = await import("../store/noteStore");
 
-beforeEach(() => storage.clear());
+beforeEach(() => {
+  storage.clear();
+  posted.length = 0;
+});
 
 describe("F18: signing out leaves no open tab", () => {
   it("announces the sign-out to the other tabs", () => {
@@ -92,5 +100,41 @@ describe("F18 final review fixes", () => {
     const go = vi.fn();
     afterRefusedRefresh("/settings", "", "idle_signed_out", go);
     expect(go).toHaveBeenCalledWith("/auth/login?ended=idle");
+  });
+});
+
+describe("signing out reaches the 2keevo extension in this browser", () => {
+  const extensionAnswers = () =>
+    (listeners.message || []).forEach((fn) =>
+      fn({ source: fakeWindow, origin: "https://app.2keevo.com", data: { source: "keevo-extension", type: "keevo-signed-out-ack" } })
+    );
+
+  it("tells the extension, on this page only", () => {
+    void announceSignedOut();
+    expect(posted).toEqual([
+      { message: { source: "keevo-web", type: "keevo-signed-out" }, origin: "https://app.2keevo.com" },
+    ]);
+  });
+
+  it("is done as soon as the extension has heard", async () => {
+    vi.useFakeTimers();
+    let done = false;
+    void announceSignedOut().then(() => (done = true));
+    extensionAnswers();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(done).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("does not wait long when no extension answers", async () => {
+    vi.useFakeTimers();
+    let done = false;
+    void announceSignedOut().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(299);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+    vi.useRealTimers();
   });
 });

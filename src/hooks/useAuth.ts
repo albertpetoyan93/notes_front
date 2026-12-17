@@ -172,8 +172,9 @@ const useAuth = () => {
     } catch {
       // The cookies are cleared when the server can; still leave the app.
     }
-    // The other open tabs sign out too (F18).
-    announceSignedOut();
+    // The other open tabs sign out too (F18), and the extension in this browser:
+    // wait for it before the reload below ends this page.
+    await announceSignedOut();
     forgetLocalSession();
     navigate("/auth/login");
     window.location.reload();
